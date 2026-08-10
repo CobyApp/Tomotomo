@@ -82,8 +82,11 @@ jobs:
         if: env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != ''
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        # No continue-on-error. It made a failed upload report a green build: this
+        # run ended in "The caller does not have permission" — nothing reached
+        # Play — and both the job and the workflow still showed success. A release
+        # that silently did not happen is worse than a red build.
         uses: r0adkll/upload-google-play@v1
-        continue-on-error: true
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.dime.tomotomo
