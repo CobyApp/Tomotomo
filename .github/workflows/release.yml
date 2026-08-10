@@ -142,8 +142,18 @@ jobs:
 
       - name: Write AdMob xcconfig
         run: |
-          printf 'ADMOB_APP_ID = %s\n' "${{ secrets.ADMOB_APP_ID_IOS }}" \
-            > ios/Flutter/AdMob.xcconfig
+          # Only when the secret is set. AdMob.xcconfig is included AFTER the
+          # default in Release.xcconfig, so writing it unconditionally with an
+          # unset secret overrode Google's test id with an EMPTY
+          # GADApplicationIdentifier — worse than the test id, and unlike Android,
+          # whose Gradle fallback treats an empty property as absent.
+          if [ -n "${{ secrets.ADMOB_APP_ID_IOS }}" ]; then
+            printf 'ADMOB_APP_ID = %s\n' "${{ secrets.ADMOB_APP_ID_IOS }}" \
+              > ios/Flutter/AdMob.xcconfig
+            echo "AdMob app id: set from secret"
+          else
+            echo "::warning::ADMOB_APP_ID_IOS is not set — this build will serve Google's TEST ads and earn nothing."
+          fi
 
       - name: Flutter Build iOS (no codesign)
         run: |
