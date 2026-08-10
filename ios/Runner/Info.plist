@@ -28,6 +28,12 @@
 	<false/>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
+	<!-- The only cryptography here is SHA-256, used to verify the downloaded
+	     model file, plus the HTTPS the OS provides. No custom cipher, so the app
+	     uses no non-exempt encryption. Declaring it here rather than answering the
+	     questionnaire per upload, which blocked build 1009 until answered. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
