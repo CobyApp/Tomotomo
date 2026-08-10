@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// Rewarded-ad economy and unit ids.
 ///
@@ -54,4 +55,25 @@ class AdConfig {
   /// True when the app is serving Google's test ads, which earn nothing. Expected
   /// in debug; in a release build it means the `--dart-define` was not passed.
   static bool get usingTestAdUnits => kDebugMode || _defined.isEmpty;
+
+  /// The ceiling on what AdMob is allowed to fill, applied before the first
+  /// request.
+  ///
+  /// Google Play removed the app on 2025-06-17 under "Families Policy
+  /// Requirements: Ad Content" — *the ad content in your app is not consistent
+  /// with the app's content rating*. The store rating is the lowest one there is
+  /// (ESRB E / PEGI 3 / USK 0 / IARC 3+) while nothing in the app capped what
+  /// AdMob could serve, so an ad rated above the app was eligible to appear in
+  /// it. [maxAdContentRating] closes that at the request level: G is the only
+  /// rating an ad can carry, which is what a 3+ app can host.
+  ///
+  /// [tagForChildDirectedTreatment] answers `no` to match the Play declaration,
+  /// which targets 13 and up. It has to be answered rather than left
+  /// unspecified: this is an on-device generative-AI chat app, so "not directed
+  /// at children" is a claim the listing makes and the ad request should make
+  /// the same one.
+  static RequestConfiguration get requestConfiguration => RequestConfiguration(
+    maxAdContentRating: MaxAdContentRating.g,
+    tagForChildDirectedTreatment: TagForChildDirectedTreatment.no,
+  );
 }

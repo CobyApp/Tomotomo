@@ -12,6 +12,11 @@ class RewardedAdService extends ChangeNotifier {
 
   Future<void> init() async {
     await MobileAds.instance.initialize();
+    // Before the first request, never after: an ad already filled above the
+    // app's content rating is the violation. See [AdConfig.requestConfiguration].
+    await MobileAds.instance.updateRequestConfiguration(
+      AdConfig.requestConfiguration,
+    );
     load();
   }
 
