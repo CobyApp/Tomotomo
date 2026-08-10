@@ -60,8 +60,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          # The version name comes from pubspec.yaml, which is reviewable and in
+          # the repo. It used to be --build-name=1.0.<run_number>, so the version
+          # was a function of how many times CI had run and could never express
+          # anything but 1.0.x. Only the build number stays CI-derived, since it
+          # just has to increase.
           flutter build appbundle --release \
-            --build-name=1.0.${{ github.run_number }} \
             --build-number=${{ steps.build_number.outputs.build_number }} \
             --dart-define=API_ENV=prod \
             --dart-define=ADMOB_REWARDED_ANDROID=${{ secrets.ADMOB_REWARDED_ANDROID }} \
@@ -176,7 +180,6 @@ jobs:
             -archivePath $RUNNER_TEMP/Runner.xcarchive \
             -destination "generic/platform=iOS" \
             FLUTTER_BUILD_NUMBER=${{ steps.build_number.outputs.build_number }} \
-            FLUTTER_BUILD_NAME=1.0.${{ github.run_number }} \
             archive \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$API_KEY_PATH" \
