@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/di/injection.dart';
 import '../../core/locale/languages.dart';
+import '../../core/notifications/download_notifications.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
@@ -20,6 +21,7 @@ class LocaleNotifier extends ChangeNotifier {
       if (p != null && kSupportedLanguages.contains(p.appLanguage)) {
         _languageCode = p.appLanguage;
         appLanguageCode = _languageCode;
+        await configureDownloadNotifications(_languageCode);
         notifyListeners();
       }
     } catch (_) {}
@@ -32,6 +34,12 @@ class LocaleNotifier extends ChangeNotifier {
     await _profileRepo.updateProfile(updated);
     _languageCode = code;
     appLanguageCode = _languageCode;
+    // The download notification is configured before the widget tree exists, so
+    // it holds whatever language was known at startup. Onboarding sets the
+    // language from the device locale and starts the download in the same breath,
+    // and Settings can change it mid-download — both left the notification in the
+    // old language until the next cold start.
+    await configureDownloadNotifications(_languageCode);
     notifyListeners();
   }
 }

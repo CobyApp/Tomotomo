@@ -1,9 +1,10 @@
 import 'package:background_downloader/background_downloader.dart'
-    show FileDownloader, TaskNotification, PermissionType;
+    show FileDownloader, PermissionType;
 import 'package:flutter/material.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/notifications/download_notifications.dart';
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_dialog.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
@@ -13,6 +14,7 @@ import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
+import '../locale/locale_notifier.dart';
 
 class OnDeviceModelSetupScreen extends StatelessWidget {
   const OnDeviceModelSetupScreen({super.key, this.requiredSetup = false});
@@ -146,29 +148,14 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
     BuildContext context,
     OnDeviceModelManager manager,
   ) async {
-    // Read localized notification text before any await (no context across gaps).
-    final running = TaskNotification(
-      context.trRead('modelNotifRunningTitle'),
-      context.trRead('modelNotifRunningBody'),
-    );
-    final complete = TaskNotification(
-      context.trRead('modelNotifCompleteTitle'),
-      context.trRead('modelNotifCompleteBody'),
-    );
-    final error = TaskNotification(
-      context.trRead('modelNotifErrorTitle'),
-      context.trRead('modelNotifErrorBody'),
-    );
+    // Read the language before any await (no context across async gaps).
+    final language = context.read<LocaleNotifier>().languageCode;
     try {
       await FileDownloader().permissions.request(PermissionType.notifications);
-      // 'smart_downloads' is the group used by flutter_gemma's SmartDownloader.
-      FileDownloader().configureNotificationForGroup(
-        'smart_downloads',
-        running: running,
-        complete: complete,
-        error: error,
-        progressBar: true,
-      );
+      // Shared with startup and with every language change, so this screen and
+      // the auto-start from onboarding can never word the notification
+      // differently — they used to disagree about what "complete" means.
+      await configureDownloadNotifications(language);
     } catch (_) {
       // Notifications are best-effort; the download still proceeds without them.
     }
