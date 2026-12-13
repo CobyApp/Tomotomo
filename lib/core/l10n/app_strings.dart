@@ -1310,7 +1310,10 @@ class AppStrings {
             ? _en
             : code.startsWith('zh')
                 ? _zh
-                : _ko;
+                : code.startsWith('ko')
+                    ? _ko
+                    // Unsupported languages read English, not Korean.
+                    : _en;
     var s = m[key] ?? _en[key] ?? _ko[key] ?? key;
     if (params != null) {
       params.forEach((k, v) {

@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import '../../core/di/injection.dart';
 import '../../core/locale/languages.dart';
@@ -7,10 +9,17 @@ import '../../domain/repositories/profile_repository.dart';
 
 /// UI language from profile `app_language` (`ko` | `ja` | `en` | `zh`).
 class LocaleNotifier extends ChangeNotifier {
-  LocaleNotifier(this._profileRepo);
+  /// Starts in [initialLanguage], or the device language (English when it is
+  /// unsupported), so the first frames before the saved profile loads are
+  /// already in a language the user can read.
+  LocaleNotifier(this._profileRepo, {String? initialLanguage})
+    : _languageCode = normalizeLang(
+        initialLanguage ??
+            PlatformDispatcher.instance.locale.languageCode,
+      );
 
   final ProfileRepository _profileRepo;
-  String _languageCode = 'ko';
+  String _languageCode;
 
   String get languageCode => _languageCode;
   Locale get locale => Locale(_languageCode);

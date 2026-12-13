@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:hive_ce/hive.dart';
 
 import '../../core/locale/languages.dart';
@@ -7,8 +9,15 @@ import '../local/local_json_store.dart';
 
 /// Local profile persistence in the `settings` box.
 class ProfileRepositoryImpl implements ProfileRepository {
-  ProfileRepositoryImpl(Box box) : _store = LocalJsonStore(box);
+  ProfileRepositoryImpl(Box box, {String Function()? deviceLanguageCode})
+    : _store = LocalJsonStore(box),
+      _deviceLanguageCode =
+          deviceLanguageCode ??
+          (() => PlatformDispatcher.instance.locale.languageCode);
   final LocalJsonStore _store;
+  final String Function() _deviceLanguageCode;
+
+  String _deviceLanguage() => normalizeLang(_deviceLanguageCode());
 
   static const _kAppLanguage = 'profile_app_language';
   static const _kLearningLanguage = 'profile_learning_language';
@@ -27,7 +36,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
       final now = DateTime.now();
       final profile = Profile(
         id: userId,
-        appLanguage: 'ko',
+        // Follows the device; an unsupported one reads English. This used to
+        // be Korean, which a fresh install on a German phone showed first.
+        appLanguage: _deviceLanguage(),
         learningLanguage: 'ja',
         createdAt: now,
         updatedAt: now,
@@ -40,7 +51,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
       id: userId,
       displayName: _store.getValue(_kDisplayName) as String?,
       avatarUrl: _store.getValue(_kAvatarUrl) as String?,
-      appLanguage: (_store.getValue(_kAppLanguage) as String?) ?? 'ko',
+      appLanguage:
+          (_store.getValue(_kAppLanguage) as String?) ?? _deviceLanguage(),
       learningLanguage:
           (_store.getValue(_kLearningLanguage) as String?) ?? 'ja',
       createdAt: createdAt,

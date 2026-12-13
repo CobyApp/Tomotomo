@@ -44,7 +44,7 @@ void main() {
   test('an unsupported language falls back rather than throwing', () {
     expect(
       DownloadNotificationTexts.forLanguage('de').runningTitle,
-      DownloadNotificationTexts.forLanguage('ko').runningTitle,
+      DownloadNotificationTexts.forLanguage('en').runningTitle,
     );
   });
 }

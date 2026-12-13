@@ -25,7 +25,7 @@ void main() {
     bool isGenerating = false,
     VoidCallback? onRetry,
   }) => ChangeNotifierProvider<LocaleNotifier>(
-    create: (_) => LocaleNotifier(_StubProfiles()),
+    create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
     child: MaterialApp(
       theme: PaperTheme.light,
       locale: const Locale('en'),
@@ -81,7 +81,7 @@ void main() {
     var sent = 0;
     await tester.pumpWidget(
       ChangeNotifierProvider<LocaleNotifier>(
-        create: (_) => LocaleNotifier(_StubProfiles()),
+        create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
         child: MaterialApp(
           theme: PaperTheme.light,
           home: Scaffold(
