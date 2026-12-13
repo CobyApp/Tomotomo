@@ -157,3 +157,9 @@ footer {
 }
 
 [data-lang][hidden] { display: none; }
+
+/* Opened inside the app (?embed=1): the app bar already has the title and the
+   language follows the app, so show only the document. */
+html.embed header.top,
+html.embed article > h1 { display: none; }
+html.embed .wrap { padding-top: 12px; }
