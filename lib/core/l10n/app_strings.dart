@@ -337,6 +337,7 @@ class AppStrings {
     'engineStatusDownloading': '받는 중 {progress}%',
     'engineStatusError': '받지 못했어요 · 눌러서 다시 시도',
     'engineStatusMissing': '아직 없어요 · 눌러서 받기',
+    'chatSlowReply': '답장을 준비하고 있어요. 앱을 연 뒤 첫 답장은 대화 엔진을 불러오느라 조금 걸릴 수 있어요.',
   };
 
   static const Map<String, String> _ja = {
@@ -671,6 +672,7 @@ class AppStrings {
     'engineStatusDownloading': 'ダウンロード中 {progress}%',
     'engineStatusError': 'ダウンロードできませんでした・タップして再試行',
     'engineStatusMissing': 'まだありません・タップしてダウンロード',
+    'chatSlowReply': '返事を準備しています。アプリを開いて最初の返事は、会話エンジンの読み込みで少し時間がかかることがあります。',
   };
 
   static const Map<String, String> _en = {
@@ -1029,6 +1031,7 @@ class AppStrings {
     'engineStatusDownloading': 'Downloading {progress}%',
     'engineStatusError': 'Download failed · tap to retry',
     'engineStatusMissing': 'Not installed · tap to download',
+    'chatSlowReply': 'Getting a reply ready. The first reply after opening the app can take a little longer while the chat engine loads.',
   };
 
   static const Map<String, String> _zh = {
@@ -1365,6 +1368,7 @@ class AppStrings {
     'engineStatusDownloading': '下载中 {progress}%',
     'engineStatusError': '下载失败 · 点击重试',
     'engineStatusMissing': '尚未安装 · 点击下载',
+    'chatSlowReply': '正在准备回复。打开应用后的第一条回复需要加载对话引擎，可能会稍慢一些。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
