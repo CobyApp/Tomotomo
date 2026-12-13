@@ -166,8 +166,16 @@ class CharactersTabState extends State<CharactersTab>
     return PaperScaffold(
       title: context.tr('tabCharacters'),
       showBackground: false,
-      // One way to add a friend: the labelled card at the end of the list
-      // (a top-right ＋ said the same thing twice).
+      // One way to add a friend: a small labelled pill in the header, so the
+      // list is only friends.
+      actions: (_loading || _error != null || friends.isEmpty)
+          ? null
+          : [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _AddFriendPill(onTap: _openCreateCharacter),
+              ),
+            ],
       body: _loading
           ? const PaperLoadingBody()
           : _error != null
@@ -184,31 +192,26 @@ class CharactersTabState extends State<CharactersTab>
                 AppSpacing.pageBottom,
               ),
               children: [
-                if (friends.isEmpty)
+                if (friends.isEmpty) ...[
                   PaperEmptyState(
                     icon: Icons.person_add_alt_1_rounded,
                     title: context.tr('charactersEmptyTitle'),
                     subtitle: context.tr('charactersEmptyHint'),
-                  )
-                else
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.paper.card,
-                      borderRadius: BorderRadius.circular(PaperRadii.card),
-                      boxShadow: paperCardShadow(context),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(PaperRadii.card),
-                      child: Column(
-                        children: [
-                          for (final e in friends.indexed)
-                            _friendRow(e.$2, last: e.$1 == friends.length - 1),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: PaperButton(
+                      label: context.tr('friendsNew'),
+                      icon: Icons.add_rounded,
+                      expand: false,
+                      onPressed: _openCreateCharacter,
                     ),
                   ),
-                const SizedBox(height: AppSpacing.listGap),
-                _NewFriendButton(onTap: _openCreateCharacter),
+                ] else
+                  for (final r in friends) ...[
+                    _friendCard(r),
+                    const SizedBox(height: AppSpacing.listGap),
+                  ],
               ],
             ),
     );
@@ -221,23 +224,17 @@ class CharactersTabState extends State<CharactersTab>
     _ => context.tr('levelIntermediate'),
   };
 
-  String _preview(CharacterRecord r) {
-    if (ChatGenerationRegistry.instance.isGenerating(r.id)) {
-      return context.tr('chatsTyping');
-    }
-    final raw = _rooms[r.id]?.lastMessageContent?.trim() ?? '';
-    return raw.isEmpty ? context.tr('friendsNoChatYet') : raw;
-  }
-
   /// Messenger-style relative time for the row.
   String _timeLabel(DateTime? t) {
     if (t == null) return '';
     final loc = Localizations.localeOf(context).toString();
     final now = DateTime.now();
     final d = t.toLocal();
-    final diffDays = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(d.year, d.month, d.day))
-        .inDays;
+    final diffDays = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(d.year, d.month, d.day)).inDays;
     if (diffDays == 0) return DateFormat.Hm(loc).format(d);
     if (diffDays == 1) return context.tr('chatsTimeYesterday');
     if (diffDays < 7) return DateFormat.E(loc).format(d);
@@ -245,97 +242,125 @@ class CharactersTabState extends State<CharactersTab>
     return DateFormat.yMd(loc).format(d);
   }
 
-  Widget _friendRow(CharacterRecord r, {required bool last}) {
+  /// One friend as a card: a big avatar, their one-line intro, and tags for
+  /// language, level and how recently you talked.
+  Widget _friendCard(CharacterRecord r) {
     final p = context.paper;
-    final time = _timeLabel(_rooms[r.id]?.lastMessageAt);
-    final hasChat = (_rooms[r.id]?.lastMessageContent?.trim() ?? '').isNotEmpty;
+    final room = _rooms[r.id];
+    final time = _timeLabel(room?.lastMessageAt);
+    final hasChat = (room?.lastMessageContent?.trim() ?? '').isNotEmpty;
+    final typing = ChatGenerationRegistry.instance.isGenerating(r.id);
     final tagline = r.tagline?.trim() ?? '';
     return Semantics(
       customSemanticsActions: {
         CustomSemanticsAction(
           label: context.tr('friendsActions', params: {'name': r.name}),
-        ): () => _showFriendActions(r),
+        ): () =>
+            _showFriendActions(r),
       },
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _pushChatWithRecord(r),
-          onLongPress: () => _showFriendActions(r),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              border: last
-                  ? null
-                  : Border(bottom: BorderSide(color: p.cardEdge)),
-            ),
-            child: Row(
-              children: [
-                FriendAvatar(name: r.name, image: _avatarImage(r.avatarUrl)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              r.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.listTitle(
-                                context,
-                                language: r.language,
-                              ).copyWith(
-                                color: p.ink,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(PaperRadii.card),
+          boxShadow: paperCardShadow(context),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(PaperRadii.card),
+            onTap: () => _pushChatWithRecord(r),
+            onLongPress: () => _showFriendActions(r),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FriendAvatar(
+                    name: r.name,
+                    image: _avatarImage(r.avatarUrl),
+                    size: 68,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                r.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    AppTextStyles.listTitle(
+                                      context,
+                                      language: r.language,
+                                    ).copyWith(
+                                      color: p.ink,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          _LangPill(
-                            '${languageEndonym(r.language)} · ${_levelLabel(r.level)}',
+                            if (time.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                time,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: p.inkSoft,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        // The friend's own intro, in their language and font.
+                        if (tagline.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            tagline,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: bodyFontFamily(r.language),
+                              fontSize: 14,
+                              height: 1.45,
+                              color: p.inkSoft,
+                            ),
                           ),
                         ],
-                      ),
-                      // The friend's own one-liner, which the editor promises
-                      // is shown in this list. It is in the friend's language,
-                      // so it takes that language's font.
-                      if (tagline.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          tagline,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: bodyFontFamily(r.language),
-                            fontSize: 13,
-                            height: 1.35,
-                            fontWeight: FontWeight.w500,
-                            color: p.ink,
-                          ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _Tag(
+                              icon: Icons.translate_rounded,
+                              label: languageEndonym(r.language),
+                            ),
+                            _Tag(
+                              icon: Icons.signal_cellular_alt_rounded,
+                              label: _levelLabel(r.level),
+                            ),
+                            if (typing)
+                              _Tag(
+                                label: context.tr('chatsTyping'),
+                                accent: true,
+                              )
+                            else if (!hasChat)
+                              _Tag(
+                                icon: Icons.waving_hand_rounded,
+                                label: context.tr('friendsTagNew'),
+                                accent: true,
+                              ),
+                          ],
                         ),
                       ],
-                      const SizedBox(height: 3),
-                      Text(
-                        _preview(r),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.35,
-                          color: hasChat ? p.inkSoft : p.inkSoft.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                if (time.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Text(time, style: TextStyle(fontSize: 12, color: p.inkSoft)),
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -395,9 +420,9 @@ class CharactersTabState extends State<CharactersTab>
       // alive on disk.
       await backgrounds.remove(r.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('charactersDeleted'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.tr('charactersDeleted'))));
       unawaited(_load());
     } catch (e) {
       // The localized message only: the exception text is untranslated.
@@ -410,33 +435,49 @@ class CharactersTabState extends State<CharactersTab>
   }
 }
 
-/// Neutral pill with the friend's language and level.
-class _LangPill extends StatelessWidget {
-  const _LangPill(this.label);
+/// A small info tag on a friend card.
+class _Tag extends StatelessWidget {
+  const _Tag({required this.label, this.icon, this.accent = false});
 
   final String label;
+  final IconData? icon;
+  final bool accent;
 
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
+    final fg = accent ? p.coralDeep : p.ink.withValues(alpha: 0.75);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: p.stampBlue,
+        color: accent ? p.stampBlue : p.cardEdge.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(fontSize: 12, color: p.ink.withValues(alpha: 0.8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Dashed-outline row at the end of the list for making another friend.
-class _NewFriendButton extends StatelessWidget {
-  const _NewFriendButton({required this.onTap});
+/// Compact "+ Add" pill in the header for making another friend.
+class _AddFriendPill extends StatelessWidget {
+  const _AddFriendPill({required this.onTap});
 
   final VoidCallback onTap;
 
@@ -445,83 +486,44 @@ class _NewFriendButton extends StatelessWidget {
     final p = context.paper;
     return Semantics(
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(PaperRadii.card),
-        child: CustomPaint(
-          painter: _DashedBorderPainter(color: p.cardEdge, radius: PaperRadii.card),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: p.stampBlue,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.add_rounded, color: p.coralDeep),
+      label: context.tr('friendsNew'),
+      excludeSemantics: true,
+      child: Tooltip(
+        message: context.tr('friendsNew'),
+        excludeFromSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kMinTapTarget),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+                decoration: BoxDecoration(
+                  color: p.stampBlue,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr('friendsNew'),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: p.ink,
-                        ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 18, color: p.coralDeep),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.tr('friendsAdd'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: p.coralDeep,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.tr('friendsNewSub'),
-                        style: TextStyle(fontSize: 13, color: p.inkSoft),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  _DashedBorderPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(radius),
-        ),
-      );
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 6), paint);
-        d += 11;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter old) =>
-      old.color != color || old.radius != radius;
 }
