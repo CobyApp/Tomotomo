@@ -36,6 +36,14 @@ void main() {
     expect(prompt, contains("ABOUT THE PERSON YOU'RE TALKING WITH"));
   });
 
+  test('the friend knows the name and says it when asked', () {
+    final prompt = buildChatReplySystemPrompt(_character, userName: 'Coby');
+    expect(prompt, contains('Their name is "Coby"'));
+    expect(prompt, contains('what it is, say it: it is Coby'));
+    // The "don't invent private facts" rule must not cover the name.
+    expect(prompt, contains('is known, not invented'));
+  });
+
   test('reply prompt omits the name section when unknown', () {
     expect(
       buildChatReplySystemPrompt(_character),
