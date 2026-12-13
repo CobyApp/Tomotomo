@@ -33,11 +33,16 @@ class ChatScreen extends StatefulWidget {
   final ChatRepository chatRepository;
   final AiChatRepository aiChatRepository;
 
+  /// A sentence to put in the composer on open (Today's topic), unsent so the
+  /// learner can read and adjust it first.
+  final String? initialDraft;
+
   const ChatScreen({
     super.key,
     required this.character,
     required this.chatRepository,
     required this.aiChatRepository,
+    this.initialDraft,
   });
 
   @override
@@ -64,6 +69,13 @@ class _ChatScreenState extends State<ChatScreen>
       onInsufficientPoints: _onInsufficientPoints,
       appUiLanguageCode: context.read<LocaleNotifier>().languageCode,
     );
+    final draft = widget.initialDraft?.trim() ?? '';
+    if (draft.isNotEmpty) {
+      _viewModel.messageController.value = TextEditingValue(
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
+      );
+    }
     _controller = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
@@ -353,6 +365,9 @@ class _ChatScreenContent extends StatelessWidget {
                     return ChatList(
                       messages: viewModel.messages,
                       character: character,
+                      canChat: context.select<OnDeviceModelManager, bool>(
+                        (m) => m.isReady,
+                      ),
                       isGenerating: viewModel.isGenerating,
                       scrollController: scrollController,
                       chatRoomId: chatRoomId,
@@ -499,9 +514,12 @@ class _ModelGateBar extends StatelessWidget {
       ),
     );
     if (!downloading) return bar;
-    // While it downloads, the same moving bar the main screen shows.
+    // While it downloads, the same moving bar the main screen shows. Stretched:
+    // a Column centres its children by default, so the bar shrank to its fill
+    // and 64% looked like a full, centred line with no track.
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PaperProgressBar(
           value: snapshot.phase == OnDeviceModelPhase.finalizing

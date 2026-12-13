@@ -106,7 +106,7 @@ class TodayTabState extends State<TodayTab>
     }
   }
 
-  Future<void> _openChat(CharacterRecord r) async {
+  Future<void> _openChat(CharacterRecord r, {String? draft}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -114,6 +114,7 @@ class TodayTabState extends State<TodayTab>
           character: Character.fromRecord(r),
           chatRepository: context.read<ChatRepository>(),
           aiChatRepository: context.read<AiChatRepository>(),
+          initialDraft: draft,
         ),
       ),
     );
@@ -174,7 +175,9 @@ class TodayTabState extends State<TodayTab>
                 ? _NoFriendCard(onCreate: _createFriend)
                 : _TopicCard(
                     friend: _friend!,
-                    onStart: () => _openChat(_friend!),
+                    // Opens with today's line ready in the composer: the
+                    // button said "start" on a topic, then dropped it.
+                    onStart: (line) => _openChat(_friend!, draft: line),
                   ),
           const SizedBox(height: AppSpacing.listGap),
           if (_loaded)
@@ -340,7 +343,7 @@ class _TopicCard extends StatelessWidget {
   const _TopicCard({required this.friend, required this.onStart});
 
   final CharacterRecord friend;
-  final VoidCallback onStart;
+  final ValueChanged<String> onStart;
 
   ImageProvider? get _image {
     final url = friend.avatarUrl;
@@ -396,7 +399,7 @@ class _TopicCard extends StatelessWidget {
             width: double.infinity,
             child: PaperButton(
               label: context.tr('todayStartChat'),
-              onPressed: onStart,
+              onPressed: () => onStart(line),
             ),
           ),
         ],

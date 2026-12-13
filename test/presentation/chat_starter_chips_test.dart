@@ -45,6 +45,36 @@ void main() {
     expect(picked, [phrases.first]);
   });
 
+  testWidgets('without the chat engine the empty room offers no starters', (
+    tester,
+  ) async {
+    // There is no composer until the engine is ready, so a starter chip would
+    // fill an invisible box and "type below" would point at nothing.
+    final friend = characters.first;
+    await tester.pumpWidget(
+      ChangeNotifierProvider<LocaleNotifier>(
+        create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
+        child: MaterialApp(
+          theme: PaperTheme.light,
+          home: Scaffold(
+            body: ChatList(
+              messages: const [],
+              character: friend,
+              isGenerating: false,
+              scrollController: ScrollController(),
+              onStarterSelected: (_) {},
+              canChat: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final phrase in starterPhrasesFor(friend.friendLanguage)) {
+      expect(find.text(phrase), findsNothing);
+    }
+    expect(find.text('대화 엔진을 다 받으면 바로 이야기할 수 있어요.'), findsOneWidget);
+  });
+
   group('streak', () {
     final today = DateTime(2026, 12, 13);
     test('counts consecutive days ending today', () {

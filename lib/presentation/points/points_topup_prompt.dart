@@ -63,7 +63,7 @@ class _TopUpSheetState extends State<_TopUpSheet> {
         children: [
           Row(
             children: [
-              Icon(Icons.stars_rounded, color: p.coralDeep, size: 24),
+              Icon(Icons.bolt_rounded, color: p.coralDeep, size: 24),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

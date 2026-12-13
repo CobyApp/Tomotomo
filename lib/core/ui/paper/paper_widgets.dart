@@ -142,8 +142,12 @@ class PaperButton extends StatefulWidget {
     this.expand = true,
     this.busy = false,
     this.costPoints,
+    this.secondary = false,
   });
   final String label;
+
+  /// A quieter, tinted button for an optional action next to the main one.
+  final bool secondary;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool expand;
@@ -170,8 +174,12 @@ class _PaperButtonState extends State<PaperButton> {
     // both light and dark — same reasoning as PaperTheme.filledButtonTheme.
     // The shadow is a further-darkened derivative so the pressable "paper
     // bottom edge" stays visible against the coralDeep fill.
-    final fill = p.coralDeep;
-    final label = enabled ? paperOnAccent(context) : p.inkSoft;
+    final fill = widget.secondary ? p.stampBlue : p.coralDeep;
+    final label = !enabled
+        ? p.inkSoft
+        : widget.secondary
+        ? p.coralDeep
+        : paperOnAccent(context);
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapUp: enabled ? (_) => setState(() => _down = false) : null,

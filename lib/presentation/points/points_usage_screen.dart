@@ -236,7 +236,7 @@ class _BalanceCardState extends State<_BalanceCard>
                 // something" in model setup and the X auto-fill, so using it here
                 // gave one symbol two meanings. The other two points surfaces
                 // already use stars.
-                child: Icon(Icons.stars_rounded, color: onAccent, size: 24),
+                child: Icon(Icons.bolt_rounded, color: onAccent, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
