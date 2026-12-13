@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -159,14 +161,25 @@ class _ChatListState extends State<ChatList> {
             size: 32,
           ),
           const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: p.card,
-              borderRadius: BorderRadius.circular(PaperRadii.card),
-              boxShadow: paperCardShadow(context),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(PaperRadii.card),
+                    boxShadow: paperCardShadow(context),
+                  ),
+                  child: _TypingDots(color: p.coralDeep),
+                ),
+                const SlowReplyHint(),
+              ],
             ),
-            child: _TypingDots(color: p.coralDeep),
           ),
         ],
       ),
@@ -278,6 +291,58 @@ class _StarterChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A line under the typing dots once a reply is taking a while. The first
+/// reply after launch loads the 2.6 GB engine into memory, which can take tens
+/// of seconds on an older phone; three dots alone looked frozen.
+class SlowReplyHint extends StatefulWidget {
+  const SlowReplyHint({super.key});
+
+  static const delay = Duration(seconds: 8);
+
+  @override
+  State<SlowReplyHint> createState() => _SlowReplyHintState();
+}
+
+class _SlowReplyHintState extends State<SlowReplyHint> {
+  Timer? _timer;
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(SlowReplyHint.delay, () {
+      if (mounted) setState(() => _show = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      alignment: Alignment.topLeft,
+      child: !_show
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(top: 8, left: 4, right: 8),
+              child: Text(
+                context.tr('chatSlowReply'),
+                style: TextStyle(
+                  color: context.paper.inkSoft,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+            ),
     );
   }
 }
