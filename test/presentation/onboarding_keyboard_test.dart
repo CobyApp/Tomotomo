@@ -81,4 +81,23 @@ void main() {
     expect(find.text('어떤 언어를 배우고 싶어요?'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse);
   });
+
+  testWidgets('the first friend\'s tagline is in the friend\'s language', (
+    tester,
+  ) async {
+    // A Korean UI learning Japanese: the prefilled tagline used to follow the
+    // UI language, so it froze in whatever language the device had.
+    await goToNameStep(tester);
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+    await tester.tap(find.text('日本語'));
+    await settle(tester);
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+
+    expect(
+      find.widgetWithText(TextField, '日本語でおしゃべりしながら一緒に学ぼう！'),
+      findsOneWidget,
+    );
+  });
 }

@@ -64,7 +64,7 @@ class AppStrings {
     'legalRetry': '다시 시도',
     'legalOpenInBrowser': '브라우저에서 열기',
     // Onboarding first-friend template (bio/persona shown in the app language).
-    'tplTagline_ja': '일본어·수다 하며 같이 배워요!',
+    'tplTagline_ja': '일본어로 수다 떨며 같이 배워요!',
     'tplPersona_ja': '명랑하고 수다스러운 고등학생. 새로운 것에 흥미가 많고, 다소 덜렁대지만 귀여운 성격으로 주변을 웃게 만드는 분위기 메이커입니다.',
     'tplTagline_ko': '실무 한국어, 차분히 도와줄게요',
     'tplPersona_ko': '서울 IT 스타트업에서 일하는 개발자. 차분하고 듬직하게 실전 한국어 회화를 도와줍니다.',

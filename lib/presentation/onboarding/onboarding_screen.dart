@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/image/image_crop.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/locale/languages.dart';
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_loading.dart';
@@ -161,9 +162,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// chosen study language. Runs when the user lands on the friend page (and
   /// again if they go back and switch languages).
   ///
-  /// The bio/personality text follows the APP UI language (an English-UI user
-  /// must be able to read the prefill); only the speech-style example phrases
-  /// stay in the friend's language — they are persona data, not explanation.
+  /// The personality memo follows the APP UI language (an English-UI user must
+  /// be able to read and edit it). The tagline and the speech-style example
+  /// phrases are in the friend's language: the tagline is the friend's own
+  /// line on their card, and in the UI language it was frozen in whatever
+  /// language the device had at onboarding — an English line on a Japanese
+  /// friend once the app was switched to Korean.
   void _prefillFirstFriend() {
     final lang = _studyLanguage;
     if (lang == null || _prefillLang == lang) return;
@@ -180,7 +184,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     _applyingPrefill = true;
     _nameController.text = c.name;
-    _taglineController.text = context.trRead('tplTagline_$lang');
+    _taglineController.text = AppStrings.of(lang, 'tplTagline_$lang');
     _personaController.text = [
       context.trRead('tplPersona_$lang'),
       c.speechStyle.trim(),

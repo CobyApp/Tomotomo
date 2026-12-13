@@ -15,6 +15,7 @@ import '../../../domain/repositories/chat_repository.dart';
 import '../../../domain/repositories/ai_chat_repository.dart';
 import '../../../domain/repositories/character_record_repository.dart';
 import '../../../core/ui/ui.dart';
+import '../../../core/ui/paper/paper_theme.dart';
 import '../../../core/ui/paper/paper_tokens.dart';
 import '../../../core/ui/paper/paper_widgets.dart';
 import '../../../core/ui/paper/friend_avatar.dart';
@@ -255,6 +256,7 @@ class CharactersTabState extends State<CharactersTab>
     final p = context.paper;
     final time = _timeLabel(_rooms[r.id]?.lastMessageAt);
     final hasChat = (_rooms[r.id]?.lastMessageContent?.trim() ?? '').isNotEmpty;
+    final tagline = r.tagline?.trim() ?? '';
     return Semantics(
       customSemanticsActions: {
         CustomSemanticsAction(
@@ -304,6 +306,24 @@ class CharactersTabState extends State<CharactersTab>
                           ),
                         ],
                       ),
+                      // The friend's own one-liner, which the editor promises
+                      // is shown in this list. It is in the friend's language,
+                      // so it takes that language's font.
+                      if (tagline.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          tagline,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: bodyFontFamily(r.language),
+                            fontSize: 13,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                            color: p.ink,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 3),
                       Text(
                         _preview(r),
