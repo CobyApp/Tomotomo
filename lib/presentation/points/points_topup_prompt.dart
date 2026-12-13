@@ -70,7 +70,7 @@ class _TopUpSheetState extends State<_TopUpSheet> {
                   context.tr('pointsInsufficientTitle'),
                   style: TextStyle(
                     color: p.ink,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     fontSize: 18,
                   ),
                 ),
@@ -80,7 +80,7 @@ class _TopUpSheetState extends State<_TopUpSheet> {
                   '$balance',
                   style: TextStyle(
                     color: p.coralDeep,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),

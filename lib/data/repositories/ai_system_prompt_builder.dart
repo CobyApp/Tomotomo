@@ -353,7 +353,8 @@ String buildChatReplySystemPrompt(
   final studySheetExample =
       '{"content":"${_exampleSentence(friendLang)}",'
       '"full_translation":"${_exampleSentence(appUiLanguageCode)}",'
-      '"vocabulary":[$exampleVocab]}';
+      '"vocabulary":[$exampleVocab],'
+      '"correction":"","correction_note":""}';
   final languageRule = crossLanguage
       ? '''
 LANGUAGE OF THE STUDY SHEET — READ CAREFULLY
@@ -393,18 +394,23 @@ $languageRule
 10. $readingClause
 11. Every "$meaningKey" is written in $explanationLanguage and gives the core meaning plus one nuance or usage note, in 1–2 compact sentences — not a bare one-word gloss.
 
+GENTLE CORRECTION (about the NEW USER MESSAGE, not your reply)
+12. If the learner wrote the NEW USER MESSAGE in $friendLanguageBare and it has a mistake or sounds unnatural, put a natural version in "correction": the same meaning, in the casual tone a friend would use, about the same length. Put one short, kind reason in "correction_note", written in $explanationLanguage.
+13. If the message is already natural, or is not written in $friendLanguageBare, set "correction" and "correction_note" to "". Never correct a message only to change a word that was already fine.
+
 CHECK BEFORE ANSWERING — if any of these fails, fix it before you output:
 - Is "content" 100% $replyLanguage?
 - Is "full_translation" present, complete, and in $explanationLanguage?
 - Are there at least 4 vocabulary entries, each copied verbatim from "content"?
 - Is every "reading" in the correct script (see rule 8)?
+- Is "correction" empty unless the learner's $friendLanguageBare message really needed it?
 
 EXAMPLE (shape and languages only — do not copy the words; note how the study sheet is in $explanationLanguage while "content" is $friendLanguageBare)
 $studySheetExample
 
 OUTPUT
 Return exactly one valid JSON object and no markdown:
-{"content":"the friend reply in $replyLanguage","full_translation":"the translation written in $explanationLanguage","vocabulary":[{"word":"expression copied from content","reading":"pronunciation","$meaningKey":"meaning plus nuance, written in $explanationLanguage"}]}
+{"content":"the friend reply in $replyLanguage","full_translation":"the translation written in $explanationLanguage","vocabulary":[{"word":"expression copied from content","reading":"pronunciation","$meaningKey":"meaning plus nuance, written in $explanationLanguage"}],"correction":"natural version of the learner message, or empty","correction_note":"short reason in $explanationLanguage, or empty"}
 '''
       .trim();
 }

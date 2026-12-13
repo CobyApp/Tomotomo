@@ -236,7 +236,7 @@ class WordBookScreenState extends State<WordBookScreen>
     // and gloss line.
     final wordStyle = cuteDisplay(
       fontSize: 18,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: p.ink,
       language: e.notebookLang,
     );
@@ -289,13 +289,12 @@ class WordBookScreenState extends State<WordBookScreen>
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 22),
           decoration: BoxDecoration(
-            color: p.coral.withValues(alpha: 0.14),
+            color: Theme.of(context).colorScheme.error.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(PaperRadii.card),
-            border: Border.all(color: p.coral.withValues(alpha: 0.3)),
           ),
           child: Icon(
             Icons.delete_outline_rounded,
-            color: p.coralDeep,
+            color: Theme.of(context).colorScheme.error,
             size: 28,
           ),
         ),
@@ -311,7 +310,7 @@ class WordBookScreenState extends State<WordBookScreen>
                   runSpacing: 4,
                   children: [
                     Text(word, style: wordStyle),
-                    if (reading != null && reading.isNotEmpty)
+                    if (reading != null && reading.isNotEmpty && reading != word)
                       Text('($reading)', style: readingStyle),
                   ],
                 ),
@@ -443,6 +442,7 @@ class _StudyLauncherCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
+    final onAccent = paperOnAccent(context);
     final radius = BorderRadius.circular(PaperRadii.card);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -453,18 +453,9 @@ class _StudyLauncherCard extends StatelessWidget {
         },
         child: Container(
           padding: const EdgeInsets.all(16),
-          foregroundDecoration: stickerGloss(borderRadius: radius),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [p.coral, p.coralDeep],
-            ),
+            color: p.coralDeep,
             borderRadius: radius,
-            border: Border.all(color: p.ink, width: 2.5),
-            boxShadow: [
-              BoxShadow(color: p.hardShadow, offset: const Offset(4, 4)),
-            ],
           ),
           child: Row(
             children: [
@@ -473,11 +464,10 @@ class _StudyLauncherCard extends StatelessWidget {
                 height: 50,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: p.ink, width: 2),
+                  color: onAccent.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.style_rounded, color: p.coral, size: 26),
+                child: Icon(Icons.style_rounded, color: onAccent, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -487,8 +477,8 @@ class _StudyLauncherCard extends StatelessWidget {
                     Text(
                       context.tr('notebookStudyStart'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        color: onAccent,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -498,14 +488,14 @@ class _StudyLauncherCard extends StatelessWidget {
                         params: {'count': '$count'},
                       ),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: onAccent.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              Icon(Icons.arrow_forward_rounded, color: onAccent),
             ],
           ),
         ),

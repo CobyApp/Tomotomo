@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/learning/furigana.dart';
+import '../../core/learning/speaker.dart';
+import '../../core/locale/languages.dart';
 
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_theme.dart';
@@ -73,9 +78,9 @@ Future<void> showChatExpressionSheet(
                         sheetContext.tr('expressionSheetTitle'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: cuteDisplay(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                           color: p.ink,
                         ),
                       ),
@@ -128,6 +133,119 @@ class _ExpressionSheetBody extends StatefulWidget {
 class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
   final Set<int> _savedWordIndices = {};
   final Set<int> _savingIndices = {};
+
+  static const _furiganaKey = 'note_furigana_on';
+  bool _furigana = true;
+
+  bool get _isJapanese =>
+      normalizeLang(widget.character.friendLanguage) == 'ja';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isJapanese) {
+      SharedPreferences.getInstance().then((prefs) {
+        final on = prefs.getBool(_furiganaKey);
+        if (on != null && mounted) setState(() => _furigana = on);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    Speaker.instance.stop();
+    super.dispose();
+  }
+
+  Future<void> _setFurigana(bool on) async {
+    setState(() => _furigana = on);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_furiganaKey, on);
+  }
+
+  void _speak(String text, {bool slow = false}) => Speaker.instance.speak(
+    text,
+    widget.character.friendLanguage,
+    slow: slow,
+  );
+
+  /// The message, with readings over the explained kanji words when on.
+  Widget _messageText(String content, TextStyle style) {
+    final vocab = _effectiveVocabulary ?? const <Vocabulary>[];
+    if (!_isJapanese || !_furigana || vocab.isEmpty) {
+      return Text(content, style: style);
+    }
+    final runs = rubyRuns(content, vocab);
+    // No kanji word to annotate: keep normal line spacing.
+    if (runs.every((r) => r.ruby == null)) return Text(content, style: style);
+    final p = context.paper;
+    final rubyStyle = TextStyle(
+      fontSize: 10,
+      height: 1.1,
+      color: p.coralDeep,
+      fontWeight: FontWeight.w600,
+    );
+    return Text.rich(
+      TextSpan(
+        style: style.copyWith(height: 2.1),
+        children: [
+          for (final run in runs)
+            if (run.ruby == null)
+              TextSpan(text: run.text)
+            else
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(run.ruby!, style: rubyStyle),
+                    Text(run.text, style: style.copyWith(height: 1.2)),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool selected = false,
+  }) {
+    final p = context.paper;
+    return Material(
+      color: selected ? p.stampBlue : p.paperBg,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: p.coralDeep),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: p.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   // The study sheet (translation + vocabulary) is produced in the SAME
   // generation as the reply and stored on the message — so we just read it
@@ -200,9 +318,8 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
     final sectionLabelStyle = TextStyle(
       fontSize: 13,
       height: 1.2,
-      fontWeight: FontWeight.w800,
-      color: p.coral,
-      letterSpacing: 0.4,
+      fontWeight: FontWeight.w700,
+      color: p.inkSoft,
     );
     final sectionBodyStyle = TextStyle(
       fontSize: 15,
@@ -257,7 +374,41 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
       children: [
         PaperCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Text(message.content, style: messageStyle),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _messageText(message.content, messageStyle),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _pill(
+                    icon: Icons.volume_up_rounded,
+                    label: tr('noteListen'),
+                    onTap: () => _speak(message.content),
+                  ),
+                  _pill(
+                    icon: Icons.slow_motion_video_rounded,
+                    label: tr('noteListenSlow'),
+                    onTap: () => _speak(message.content, slow: true),
+                  ),
+                  if (_isJapanese)
+                    Semantics(
+                      toggled: _furigana,
+                      child: _pill(
+                        icon: _furigana
+                            ? Icons.check_rounded
+                            : Icons.text_fields_rounded,
+                        label: tr('noteFurigana'),
+                        selected: _furigana,
+                        onTap: () => _setFurigana(!_furigana),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,7 +431,9 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                 final vocab = e.value;
                 final done = _savedWordIndices.contains(i);
                 final hasReading =
-                    vocab.reading != null && vocab.reading!.trim().isNotEmpty;
+                    vocab.reading != null &&
+                    vocab.reading!.trim().isNotEmpty &&
+                    vocab.reading!.trim() != vocab.word.trim();
 
                 return Padding(
                   padding: EdgeInsets.only(
@@ -317,6 +470,18 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                           ],
                         ),
                       ),
+                      IconButton(
+                        tooltip: tr(
+                          'noteWordListenA11y',
+                          params: {'word': vocab.word},
+                        ),
+                        onPressed: () => _speak(vocab.word),
+                        icon: Icon(
+                          Icons.volume_up_rounded,
+                          size: 22,
+                          color: p.inkSoft,
+                        ),
+                      ),
                       Tooltip(
                         message: done
                             ? tr('expressionWordSavedTooltip')
@@ -341,7 +506,7 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                                         ? Icons.check_circle_rounded
                                         : Icons.add_circle_rounded,
                                     size: 28,
-                                    color: done ? p.stampBlue : p.coral,
+                                    color: done ? p.inkSoft : p.coralDeep,
                                   ),
                                 ),
                         ),
@@ -395,16 +560,11 @@ class _DashedRulePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const dashWidth = 5.0;
-    const dashGap = 4.0;
+    // A plain hairline (the name is historical).
     final paint = Paint()
       ..color = color
       ..strokeWidth = 1;
-    var x = 0.0;
-    while (x < size.width) {
-      canvas.drawLine(Offset(x, 0), Offset(x + dashWidth, 0), paint);
-      x += dashWidth + dashGap;
-    }
+    canvas.drawLine(Offset.zero, Offset(size.width, 0), paint);
   }
 
   @override

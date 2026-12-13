@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../di/injection.dart';
 import '../../locale/languages.dart';
 import 'paper_tokens.dart';
@@ -49,14 +50,18 @@ TextStyle cuteDisplay({
   Color? color,
   String? language,
 }) {
+  // Soft minimal: headings use the same face as body text, set bold with a
+  // little negative tracking, instead of the rounded display fonts. The name
+  // is kept so the many call sites need no change.
   return TextStyle(
-    fontFamily: 'CuteKo',
-    fontFamilyFallback: cuteDisplayFallback(language),
+    fontFamily: bodyFontFamily(language),
+    fontFamilyFallback: const ['Pretendard'],
     fontSize: fontSize,
-    fontWeight: fontWeight,
+    fontWeight: fontWeight == null
+        ? null
+        : (fontWeight.value > FontWeight.w700.value ? FontWeight.w700 : fontWeight),
     color: color,
-    // Slight tracking for a cleaner, techy display feel.
-    letterSpacing: 0.4,
+    letterSpacing: -0.3,
   );
 }
 
@@ -84,6 +89,10 @@ abstract final class PaperTheme {
       surface: colors.card,
       onSurface: colors.ink,
       onSurfaceVariant: colors.inkSoft,
+      // A clear red for destructive actions, apart from the purple accent.
+      error: brightness == Brightness.dark
+          ? const Color(0xFFFF8A93)
+          : const Color(0xFFD03B4A),
     );
 
     return ThemeData(
@@ -96,15 +105,22 @@ abstract final class PaperTheme {
       extensions: [colors],
       colorScheme: scheme,
       dividerColor: colors.cardEdge,
-      // Cohesive, soft route motion everywhere: fade + gentle zoom.
+      // Soft fade + gentle zoom on Android. iOS and macOS keep the platform
+      // slide: its builder is what adds the edge-swipe back gesture, and the
+      // custom transition had silently removed it.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.iOS: _PaperPageTransitions(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.android: _PaperPageTransitions(),
-          TargetPlatform.macOS: _PaperPageTransitions(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
       ),
       appBarTheme: AppBarTheme(
+        // Transparent bars over a light ground: pick the status bar icons from
+        // the theme, not from the (transparent) bar colour.
+        systemOverlayStyle: brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -114,7 +130,7 @@ abstract final class PaperTheme {
         foregroundColor: colors.ink,
         titleTextStyle: cuteDisplay(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: colors.ink,
         ),
       ),
@@ -124,7 +140,6 @@ abstract final class PaperTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PaperRadii.card),
-          side: BorderSide(color: colors.cardEdge),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -164,21 +179,20 @@ abstract final class PaperTheme {
       // user can close them the moment they're in the way.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: colors.coralDeep,
-        elevation: 6,
+        backgroundColor: colors.ink,
+        elevation: 4,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         contentTextStyle: TextStyle(
           fontFamily: bodyFontFamily(),
-          color: onCoralDeep,
-          fontWeight: FontWeight.w700,
+          color: colors.paperBg,
+          fontWeight: FontWeight.w500,
           fontSize: 14,
         ),
-        actionTextColor: onCoralDeep,
+        actionTextColor: colors.paperBg,
         showCloseIcon: true,
-        closeIconColor: onCoralDeep,
+        closeIconColor: colors.paperBg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.ink, width: 2),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -228,22 +242,22 @@ abstract final class PaperTheme {
         displaySmall: TextStyle(fontFamily: bodyFontFamily(), color: colors.ink),
         headlineLarge: cuteDisplay(
           fontSize: 28,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: colors.ink,
         ),
         headlineMedium: cuteDisplay(
           fontSize: 26,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: colors.ink,
         ),
         headlineSmall: cuteDisplay(
           fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: colors.ink,
         ),
         titleLarge: cuteDisplay(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: colors.ink,
         ),
         titleMedium: cuteDisplay(

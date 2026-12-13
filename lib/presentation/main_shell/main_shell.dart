@@ -13,7 +13,7 @@ import '../locale/friend_language_notifier.dart';
 import '../locale/l10n_context.dart';
 import '../locale/locale_notifier.dart';
 import 'tabs/characters_tab.dart';
-import 'tabs/chats_tab.dart';
+import 'tabs/today_tab.dart';
 import 'tabs/settings_tab.dart';
 import '../notebook/word_book_screen.dart';
 import '../on_device/model_download_banner.dart';
@@ -36,15 +36,15 @@ class _MainShellState extends State<MainShell> {
       GlobalKey<WordBookScreenState>();
   final GlobalKey<CharactersTabState> _charactersTabKey =
       GlobalKey<CharactersTabState>();
-  final GlobalKey<ChatsTabState> _chatsTabKey = GlobalKey<ChatsTabState>();
+  final GlobalKey<TodayTabState> _todayTabKey = GlobalKey<TodayTabState>();
   late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
     _pages = [
+      TodayTab(key: _todayTabKey, onOpenVocabulary: () => _onNavSelect(2)),
       CharactersTab(key: _charactersTabKey),
-      ChatsTab(key: _chatsTabKey),
       WordBookScreen(key: _wordBookKey),
       const SettingsTab(),
     ];
@@ -97,8 +97,8 @@ class _MainShellState extends State<MainShell> {
 
   void _onNavSelect(int i) {
     setState(() => _index = i);
-    if (i == 0) _charactersTabKey.currentState?.reloadFromTabSelection();
-    if (i == 1) _chatsTabKey.currentState?.reloadFromTabSelection();
+    if (i == 0) _todayTabKey.currentState?.reloadFromTabSelection();
+    if (i == 1) _charactersTabKey.currentState?.reloadFromTabSelection();
     if (i == 2) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _wordBookKey.currentState?.reloadWhenTabSelected();
@@ -112,10 +112,10 @@ class _MainShellState extends State<MainShell> {
     // showBackground:false) so there's no seam where the nav floats.
     return PaperBackground(
       child: Scaffold(
-        extendBody: true,
+        extendBody: false,
         backgroundColor: Colors.transparent,
         body: Padding(
-          padding: const EdgeInsets.only(bottom: 78),
+          padding: EdgeInsets.zero,
           child: IndexedStack(index: _index, children: _pages),
         ),
         bottomNavigationBar: Column(
@@ -127,12 +127,13 @@ class _MainShellState extends State<MainShell> {
           onSelect: _onNavSelect,
           items: [
             NavItemData(
-              glyph: NavGlyph.friends,
-              label: context.tr('tabCharacters'),
+              icon: Icons.wb_sunny_outlined,
+              selectedIcon: Icons.wb_sunny_rounded,
+              label: context.tr('tabToday'),
             ),
             NavItemData(
-              glyph: NavGlyph.chats,
-              label: context.tr('tabChats'),
+              glyph: NavGlyph.friends,
+              label: context.tr('tabCharacters'),
             ),
             NavItemData(
               glyph: NavGlyph.vocab,

@@ -2,9 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../app_tokens.dart';
 import 'paper_tokens.dart';
-import 'paper_widgets.dart';
 
 /// Which custom kawaii glyph a nav destination draws.
 enum NavGlyph { friends, chats, vocab, settings }
@@ -151,23 +149,17 @@ class PaperNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    const dockHeight = 68.0;
-
-    final panel = SizedBox(
-      height: dockHeight,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          color: p.card,
-          border: Border.all(color: p.ink, width: 2.5),
-          boxShadow: [
-            BoxShadow(color: p.hardShadow, offset: const Offset(0, 4)),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    // Flat full-width tab bar: card colour, a hairline on top, no floating dock.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.card,
+        border: Border(top: BorderSide(color: p.cardEdge)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: List.generate(items.length, (i) {
               return Expanded(
                 child: _PaperNavCell(
@@ -179,17 +171,6 @@ class PaperNavBar extends StatelessWidget {
             }),
           ),
         ),
-      ),
-    );
-
-    final bottomGap = MediaQuery.paddingOf(context).bottom > 0 ? 8.0 : 14.0;
-
-    return SafeArea(
-      top: false,
-      minimum: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(AppSpacing.navDockInset, 0, AppSpacing.navDockInset, bottomGap),
-        child: ClipRRect(borderRadius: BorderRadius.circular(22), child: panel),
       ),
     );
   }
@@ -222,104 +203,42 @@ class _PaperNavCell extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Selected pill: springs in with a gentle overshoot (easeOutBack)
-                // and fades so the gradient never snaps. No horizontal sliding.
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedScale(
-                      scale: selected ? 1.0 : 0.55,
-                      duration: const Duration(milliseconds: 320),
-                      curve: selected ? Curves.easeOutBack : Curves.easeIn,
-                      child: AnimatedOpacity(
-                        opacity: selected ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Container(
-                          foregroundDecoration: stickerGloss(
-                            borderRadius: BorderRadius.circular(18),
-                            strength: 0.28,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [p.coral, p.coralDeep],
-                            ),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: p.ink, width: 2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: p.hardShadow,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: selected ? 1.0 : 0.0),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            builder: (context, t, _) {
+              final color = Color.lerp(p.inkSoft, p.coralDeep, t)!;
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  data.glyph != null
+                      ? KawaiiNavIcon(glyph: data.glyph!, size: 24, color: color)
+                      : Icon(
+                          t > 0.5 ? data.selectedIcon : data.icon,
+                          size: 24,
+                          color: color,
                         ),
+                  const SizedBox(height: 3),
+                  Text(
+                    data.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.1,
+                      fontWeight: FontWeight.lerp(
+                        FontWeight.w500,
+                        FontWeight.w700,
+                        t,
                       ),
+                      color: color,
                     ),
                   ),
-                ),
-                // Icon + label. Colour cross-fades muted↔white while the whole
-                // group lifts a hair; the icon adds a springy pop on selection.
-                AnimatedSlide(
-                  offset: Offset(0, selected ? -0.045 : 0),
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOut,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: selected ? 1.0 : 0.0),
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOut,
-                    builder: (context, t, _) {
-                      final color = Color.lerp(p.inkSoft, Colors.white, t)!;
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedScale(
-                            scale: selected ? 1.12 : 1.0,
-                            duration: const Duration(milliseconds: 320),
-                            curve: selected
-                                ? Curves.easeOutBack
-                                : Curves.easeOut,
-                            child: data.glyph != null
-                                ? KawaiiNavIcon(
-                                    glyph: data.glyph!,
-                                    size: 24,
-                                    color: color,
-                                  )
-                                : Icon(
-                                    t > 0.5 ? data.selectedIcon : data.icon,
-                                    size: 22,
-                                    color: color,
-                                  ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            data.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.1,
-                              fontWeight: FontWeight.lerp(
-                                FontWeight.w600,
-                                FontWeight.w800,
-                                t,
-                              ),
-                              color: color,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
         ),
       ),

@@ -1,0 +1,84 @@
+import 'package:aichat/core/ui/paper/paper_theme.dart';
+import 'package:aichat/data/on_device/on_device_ai_runtime.dart';
+import 'package:aichat/data/on_device/on_device_model_manager.dart';
+import 'package:aichat/domain/repositories/profile_repository.dart';
+import 'package:aichat/presentation/locale/locale_notifier.dart';
+import 'package:aichat/presentation/onboarding/onboarding_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+final class _StubProfiles implements ProfileRepository {
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+}
+
+final class _StubRuntime implements OnDeviceAiRuntime {
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+}
+
+/// The name step's keyboard used to stay up after paging on, covering the
+/// language cards. LocaleNotifier defaults to Korean, so Korean strings are
+/// used to find things.
+void main() {
+  Widget host() {
+    // Ready up front, so the screen's bootstrap never starts a download.
+    final models = OnDeviceModelManager(_StubRuntime())
+      ..debugMarkReadyForScreenshots();
+    return MultiProvider(
+      providers: [
+        Provider<ProfileRepository>.value(value: _StubProfiles()),
+        ChangeNotifierProvider<LocaleNotifier>(
+          create: (_) => LocaleNotifier(_StubProfiles()),
+        ),
+        ChangeNotifierProvider<OnDeviceModelManager>.value(value: models),
+      ],
+      child: MaterialApp(theme: PaperTheme.light, home: const OnboardingScreen()),
+    );
+  }
+
+  // The backdrop deco animates forever, so settle by time, not pumpAndSettle.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> goToNameStep(WidgetTester tester) async {
+    await tester.pumpWidget(host());
+    await settle(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('다음'));
+      await settle(tester);
+    }
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), '코비');
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+  }
+
+  testWidgets('Next closes the keyboard before the language page', (
+    tester,
+  ) async {
+    await goToNameStep(tester);
+
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+
+    expect(find.text('어떤 언어를 배우고 싶어요?'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('the keyboard action on the name moves to the next page', (
+    tester,
+  ) async {
+    await goToNameStep(tester);
+
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await settle(tester);
+
+    expect(find.text('어떤 언어를 배우고 싶어요?'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+}

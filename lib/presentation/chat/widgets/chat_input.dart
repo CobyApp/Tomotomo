@@ -90,10 +90,7 @@ class _ChatInputState extends State<ChatInput> {
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: p.ink, width: 2.5),
-                boxShadow: [
-                  BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-                ],
+                border: Border.all(color: p.cardEdge, width: 1.5),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -141,30 +138,11 @@ class _ChatInputState extends State<ChatInput> {
                     duration: const Duration(milliseconds: 140),
                     width: 44,
                     height: 44,
-                    foregroundDecoration: canTapSend
-                        ? stickerGloss(shape: BoxShape.circle, strength: 0.3)
-                        : null,
                     decoration: BoxDecoration(
-                      gradient: canTapSend
-                          ? LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [p.coral, p.coralDeep],
-                            )
-                          : null,
                       color: canTapSend
-                          ? null
+                          ? p.coralDeep
                           : p.inkSoft.withValues(alpha: 0.25),
                       shape: BoxShape.circle,
-                      border: Border.all(color: p.ink, width: 2),
-                      boxShadow: canTapSend
-                          ? [
-                              BoxShadow(
-                                color: p.hardShadow,
-                                offset: const Offset(1, 2),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -177,7 +155,9 @@ class _ChatInputState extends State<ChatInput> {
                             widget.isGenerating
                                 ? Icons.more_horiz_rounded
                                 : Icons.arrow_upward_rounded,
-                            color: Colors.white,
+                            color: canTapSend
+                                ? paperOnAccent(context)
+                                : Colors.white,
                             size: 22,
                           ),
                         ),

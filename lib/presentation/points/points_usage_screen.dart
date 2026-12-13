@@ -211,19 +211,13 @@ class _BalanceCardState extends State<_BalanceCard>
   Widget build(BuildContext context) {
     final p = context.paper;
     final bal = (widget.balance ?? 0).toDouble();
+    final onAccent = paperOnAccent(context);
     final radius = BorderRadius.circular(PaperRadii.card);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      foregroundDecoration: stickerGloss(borderRadius: radius),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [p.coral, p.coralDeep],
-        ),
+        color: p.coralDeep,
         borderRadius: radius,
-        border: Border.all(color: p.ink, width: 2.5),
-        boxShadow: [BoxShadow(color: p.hardShadow, offset: const Offset(4, 4))],
       ),
       child: Stack(
         clipBehavior: Clip.none,
@@ -235,15 +229,14 @@ class _BalanceCardState extends State<_BalanceCard>
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: onAccent.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
-                  border: Border.all(color: p.ink, width: 2),
                 ),
                 // stars, not the sparkle: auto_awesome means "the AI is doing
                 // something" in model setup and the X auto-fill, so using it here
                 // gave one symbol two meanings. The other two points surfaces
                 // already use stars.
-                child: Icon(Icons.stars_rounded, color: p.coral, size: 24),
+                child: Icon(Icons.stars_rounded, color: onAccent, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -253,7 +246,7 @@ class _BalanceCardState extends State<_BalanceCard>
                     Text(
                       context.tr('pointsBalanceLabel'),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: onAccent.withValues(alpha: 0.85),
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
@@ -275,8 +268,8 @@ class _BalanceCardState extends State<_BalanceCard>
                               widget.unknown ? '—' : '${v.round()}',
                               style: cuteDisplay(
                                 fontSize: 36,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                color: onAccent,
                               ),
                             ),
                           ),
@@ -309,8 +302,8 @@ class _BalanceCardState extends State<_BalanceCard>
                             '+$_delta',
                             style: cuteDisplay(
                               fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              color: onAccent,
                             ),
                           ),
                         ),
@@ -331,7 +324,7 @@ class _BalanceCardState extends State<_BalanceCard>
                               '✦',
                               style: TextStyle(
                                 fontSize: sz,
-                                color: Colors.white,
+                                color: onAccent,
                                 decoration: TextDecoration.none,
                               ),
                             ),
@@ -403,7 +396,7 @@ class _AdRewardCard extends StatelessWidget {
             context.tr('adEarnTitle'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: p.ink,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),

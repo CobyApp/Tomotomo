@@ -85,7 +85,7 @@ abstract final class AppTextStyles {
 
   static TextStyle pageTitle(BuildContext context) {
     return Theme.of(context).textTheme.titleLarge!.copyWith(
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       fontSize: 24,
       letterSpacing: -0.7,
     );

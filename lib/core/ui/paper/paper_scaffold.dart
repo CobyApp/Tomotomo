@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import '../app_tokens.dart';
 import 'paper_tokens.dart';
@@ -57,8 +55,8 @@ class PaperScaffold extends StatelessWidget {
         : Text(
             title,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
               color: p.ink,
             ),
           );
@@ -77,8 +75,8 @@ class PaperScaffold extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: p.inkSoft,
                   fontWeight: FontWeight.w500,
-                  fontSize: 11,
-                  height: 1.2,
+                  fontSize: 13,
+                  height: 1.25,
                 ),
               ),
             ],
@@ -118,99 +116,12 @@ class PaperBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Soft minimal: one flat ground colour. The floating star/heart layer is
+    // retired; [showDeco] is kept for API compatibility and ignored.
     final p = context.paper;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(p.coral.withValues(alpha: 0.22), p.paperBg),
-                p.paperBg,
-                Color.alphaBlend(p.stampBlue.withValues(alpha: 0.22), p.paperBg),
-              ],
-              stops: const [0.0, 0.55, 1.0],
-            ),
-          ),
-        ),
-        if (showDeco) const IgnorePointer(child: _DecoLayer()),
-        ?child,
-      ],
-    );
-  }
-}
-
-/// Floating star/heart stickers scattered behind content — the cute kitsch
-/// signature. Faint so they never fight the foreground, and each one gently
-/// bobs up/down (with its own phase) so the backdrop feels alive.
-class _DecoLayer extends StatefulWidget {
-  const _DecoLayer();
-
-  @override
-  State<_DecoLayer> createState() => _DecoLayerState();
-}
-
-class _DecoLayerState extends State<_DecoLayer>
-    with SingleTickerProviderStateMixin {
-  // (alignment, glyph, size, base rotation, bob phase 0..1)
-  static const _items = [
-    (Alignment(-0.85, -0.86), '★', 30.0, -0.2, 0.0),
-    (Alignment(0.88, -0.78), '✦', 24.0, 0.25, 0.2),
-    (Alignment(-0.94, -0.1), '♡', 34.0, 0.14, 0.55),
-    (Alignment(0.9, 0.66), '✧', 30.0, -0.18, 0.35),
-    (Alignment(-0.8, 0.82), '⋆', 26.0, 0.3, 0.75),
-    (Alignment(0.5, 0.9), '♡', 20.0, -0.1, 0.9),
-  ];
-
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.paper;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        return Stack(
-          children: [
-            for (final (align, glyph, size, rot, phase) in _items)
-              Align(
-                alignment: align,
-                child: Transform.translate(
-                  offset: Offset(
-                    0,
-                    -14 * math.sin((_c.value + phase) * 2 * math.pi),
-                  ),
-                  child: Transform.rotate(
-                    angle: rot,
-                    child: Text(
-                      glyph,
-                      style: TextStyle(
-                        fontSize: size,
-                        color: p.coral.withValues(alpha: 0.16),
-                        // Explicit so the glyphs never inherit the fallback
-                        // yellow "missing DefaultTextStyle" underline on
-                        // standalone routes (e.g. the chat screen).
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+    return ColoredBox(
+      color: p.paperBg,
+      child: child ?? const SizedBox.expand(),
     );
   }
 }

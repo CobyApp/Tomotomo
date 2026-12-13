@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/locale/languages.dart';
 import '../../../core/ui/app_settings_tile.dart';
 import '../../../core/ui/app_tokens.dart';
 import '../../../core/ui/paper/paper_scaffold.dart';
 import '../../../core/ui/paper/paper_widgets.dart';
 import '../../locale/l10n_context.dart';
+import '../../locale/locale_notifier.dart';
+import '../../theme/theme_notifier.dart';
 import '../../settings/appearance_settings_screen.dart';
 import '../../settings/language_settings_screen.dart';
 import '../../settings/legal_web_view_screen.dart';
@@ -16,6 +21,16 @@ class SettingsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rows show the current value, so the setting is readable without
+    // opening it.
+    final appLanguage = languageEndonym(
+      context.watch<LocaleNotifier>().languageCode,
+    );
+    final appearance = switch (context.watch<ThemeNotifier>().mode) {
+      ThemeMode.dark => context.tr('appearanceDark'),
+      ThemeMode.system => context.tr('appearanceSystem'),
+      ThemeMode.light => context.tr('appearanceLight'),
+    };
     return PaperScaffold(
       title: context.tr('settingsTitle'),
       showBackground: false,
@@ -55,7 +70,7 @@ class SettingsTab extends StatelessWidget {
             children: [
               AppSettingsNavTile(
                 title: context.tr('languageMenuTitle'),
-                subtitle: context.tr('settingsAppLanguageSubtitle'),
+                subtitle: appLanguage,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -67,7 +82,7 @@ class SettingsTab extends StatelessWidget {
               ),
               AppSettingsNavTile(
                 title: context.tr('appearanceTitle'),
-                subtitle: context.tr('appearanceSubtitle'),
+                subtitle: appearance,
                 onTap: () {
                   Navigator.push(
                     context,

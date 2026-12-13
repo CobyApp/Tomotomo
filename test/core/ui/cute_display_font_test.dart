@@ -25,8 +25,8 @@ void main() {
     }
   });
 
-  test('Latin and digits still come from the cute face in Chinese', () {
-    expect(cuteDisplay(language: 'zh').fontFamily, 'CuteKo');
+  test('headings in Chinese use the body face', () {
+    expect(cuteDisplay(language: 'zh').fontFamily, bodyFontFamily('zh'));
   });
 
   test('no language given follows the app UI language', () {

@@ -71,7 +71,7 @@ class _PointsSummaryCardState extends State<PointsSummaryCard> {
                   context.tr('settingsPointsBalance'),
                   style: TextStyle(
                     color: p.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 15.5,
                   ),
                 ),
@@ -80,7 +80,7 @@ class _PointsSummaryCardState extends State<PointsSummaryCard> {
                 balance == null ? '—' : '$balance',
                 style: TextStyle(
                   color: p.coralDeep,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   fontSize: 22,
                 ),
               ),

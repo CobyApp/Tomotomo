@@ -428,6 +428,26 @@ ChatMessage chatMessageFromAiJsonMap(
     friendLanguage: character.friendLanguage,
   );
 
+  // The learner's message, rewritten naturally. Also accepts a nested
+  // {"natural": ..., "why": ...} object, a shape small models drift into.
+  String? correction = _firstNonEmptyString(root, const [
+    'correction',
+    'natural',
+    'corrected',
+    'natural_version',
+  ]);
+  String? correctionNote = _firstNonEmptyString(root, const [
+    'correction_note',
+    'correctionNote',
+    'correction_reason',
+  ]);
+  final nested = root['correction'];
+  if (nested is Map) {
+    final m = Map<String, dynamic>.from(nested);
+    correction = _firstNonEmptyString(m, const ['natural', 'text', 'correction']);
+    correctionNote ??= _firstNonEmptyString(m, const ['why', 'note', 'reason']);
+  }
+
   return ChatMessage(
     content: content,
     role: 'assistant',
@@ -435,5 +455,7 @@ ChatMessage chatMessageFromAiJsonMap(
     explanation: explanation,
     lineTranslation: lineTranslation,
     vocabulary: vocabulary,
+    correction: correction,
+    correctionNote: correction == null ? null : correctionNote,
   );
 }

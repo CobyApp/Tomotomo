@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/ui/paper/paper_status_views.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_theme.dart';
-import '../../core/ui/paper/paper_widgets.dart';
+import '../../core/ui/paper/friend_avatar.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_dialog.dart';
 import '../../domain/entities/character.dart';
@@ -267,10 +267,7 @@ class _ChatScreenContent extends StatelessWidget {
             decoration: BoxDecoration(
               color: p.card,
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: p.ink, width: 2.5),
-              boxShadow: [
-                BoxShadow(color: p.hardShadow, offset: const Offset(0, 4)),
-              ],
+              border: Border.all(color: p.cardEdge, width: 1.5),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -294,7 +291,7 @@ class _ChatScreenContent extends StatelessWidget {
                   Icons.delete_outline_rounded,
                   sheetCtx.tr('chatMenuLeave'),
                   'leave',
-                  tint: p.coralDeep,
+                  tint: Theme.of(sheetCtx).colorScheme.error,
                 ),
                 const SizedBox(height: 8),
               ],
@@ -342,11 +339,10 @@ class _ChatScreenContent extends StatelessWidget {
           ),
           title: Row(
             children: [
-              PolaroidAvatar(
-                size: 44,
-                child: character.hasAvatar
-                    ? Image(image: character.imageProvider, fit: BoxFit.cover)
-                    : const PersonAvatarGlyph(size: 44),
+              FriendAvatar(
+                name: character.name,
+                image: character.hasAvatar ? character.imageProvider : null,
+                size: 40,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -354,7 +350,7 @@ class _ChatScreenContent extends StatelessWidget {
                   character.name,
                   style: cuteDisplay(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: p.ink,
                     language: character.friendLanguage,
                   ),
@@ -403,6 +399,17 @@ class _ChatScreenContent extends StatelessWidget {
                       isGenerating: viewModel.isGenerating,
                       scrollController: scrollController,
                       chatRoomId: chatRoomId,
+                      // Fills the composer rather than sending, so the learner
+                      // can read and adjust the sentence first.
+                      onStarterSelected: (phrase) {
+                        final c = viewModel.messageController;
+                        c.value = TextEditingValue(
+                          text: phrase,
+                          selection: TextSelection.collapsed(
+                            offset: phrase.length,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

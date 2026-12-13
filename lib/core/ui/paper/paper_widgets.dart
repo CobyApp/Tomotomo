@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../app_tokens.dart';
 import 'paper_loading.dart';
-import 'paper_theme.dart';
 import 'paper_tokens.dart';
 
 /// Small coral group heading used above card groups and list sections. One
@@ -19,10 +18,10 @@ class PaperSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
       child: Text(
         label,
-        style: cuteDisplay(
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-          color: context.paper.coral,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: context.paper.inkSoft,
         ),
       ),
     );
@@ -63,27 +62,21 @@ class PaperChip extends StatelessWidget {
             widthFactor: 1,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 120),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              foregroundDecoration: selected
-                  ? stickerGloss(
-                      borderRadius: BorderRadius.circular(PaperRadii.pill),
-                      strength: 0.22,
-                    )
-                  : null,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
               decoration: BoxDecoration(
-                // Sticker chip: hotpink fill when selected, ink border + hard shadow.
-                color: selected ? p.coral : p.card,
+                // Accent fill when selected; a hairline outline otherwise.
+                color: selected ? p.coralDeep : p.card,
                 borderRadius: BorderRadius.circular(PaperRadii.pill),
-                border: Border.all(color: p.ink, width: 2),
-                boxShadow: [
-                  BoxShadow(color: p.hardShadow, offset: const Offset(2, 2)),
-                ],
+                border: Border.all(
+                  color: selected ? p.coralDeep : p.cardEdge,
+                  width: 1.5,
+                ),
               ),
               child: Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : p.ink,
-                  fontWeight: FontWeight.w800,
+                  color: selected ? paperOnAccent(context) : p.ink,
+                  fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
               ),
@@ -95,9 +88,8 @@ class PaperChip extends StatelessWidget {
   }
 }
 
-/// Layered "cut-paper" sticker card: thick ink edge + hard offset shadow. When
-/// [onTap] is set it presses in (shadow collapses + slight scale) like a real
-/// sticker being pushed, with a light haptic tick.
+/// White card lifted by a soft shadow. When [onTap] is set it dims slightly
+/// while pressed, with a light haptic tick.
 class PaperCard extends StatefulWidget {
   const PaperCard({super.key, required this.child, this.padding, this.onTap});
   final Widget child;
@@ -117,19 +109,12 @@ class _PaperCardState extends State<PaperCard> {
     final tappable = widget.onTap != null;
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 90),
-      transform: Matrix4.translationValues(_down ? 2 : 0, _down ? 2 : 0, 0),
-      padding: widget.padding ?? const EdgeInsets.all(14),
+      padding: widget.padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: p.card,
+        // A pressed card dims a touch instead of sliding.
+        color: _down ? Color.alphaBlend(p.ink.withValues(alpha: 0.04), p.card) : p.card,
         borderRadius: BorderRadius.circular(PaperRadii.card),
-        // Sticker: thick ink border + hard offset shadow (no blur).
-        border: Border.all(color: p.cardEdge, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: p.hardShadow,
-            offset: Offset(_down ? 2 : 4, _down ? 2 : 4),
-          ),
-        ],
+        boxShadow: paperCardShadow(context),
       ),
       child: widget.child,
     );
@@ -147,7 +132,7 @@ class _PaperCardState extends State<PaperCard> {
   }
 }
 
-/// Solid coral CTA with a pressable "paper" bottom edge.
+/// Solid accent call-to-action.
 class PaperButton extends StatefulWidget {
   const PaperButton({
     super.key,
@@ -185,7 +170,8 @@ class _PaperButtonState extends State<PaperButton> {
     // both light and dark — same reasoning as PaperTheme.filledButtonTheme.
     // The shadow is a further-darkened derivative so the pressable "paper
     // bottom edge" stays visible against the coralDeep fill.
-    final fill = enabled ? p.coralDeep : p.inkSoft;
+    final fill = p.coralDeep;
+    final label = enabled ? paperOnAccent(context) : p.inkSoft;
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapUp: enabled ? (_) => setState(() => _down = false) : null,
@@ -201,36 +187,20 @@ class _PaperButtonState extends State<PaperButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
         width: widget.expand ? double.infinity : null,
-        transform: Matrix4.translationValues(_down ? 4 : 0, _down ? 4 : 0, 0),
+        constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        foregroundDecoration: enabled
-            ? stickerGloss(borderRadius: BorderRadius.circular(999))
-            : null,
         decoration: BoxDecoration(
-          // Sticker style: hotpink→purple gradient, thick ink border, and a
-          // HARD offset shadow that collapses on press (button "presses in").
-          gradient: enabled
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [p.coral, p.coralDeep],
-                )
-              : null,
-          color: enabled ? null : fill,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: p.ink, width: 2.5),
-          boxShadow: [
-            BoxShadow(
-              color: p.hardShadow,
-              offset: Offset(_down ? 0 : 4, _down ? 0 : 4),
-            ),
-          ],
+          // Solid accent; darkens slightly while pressed.
+          color: enabled
+              ? (_down ? Color.lerp(fill, p.ink, 0.12) : fill)
+              : p.cardEdge,
+          borderRadius: BorderRadius.circular(PaperRadii.button),
         ),
         child: widget.busy
-            ? const SizedBox(
+            ? SizedBox(
                 height: 20,
                 child: Center(
-                  child: PaperLoading(size: 8, color: Colors.white),
+                  child: PaperLoading(size: 8, color: label),
                 ),
               )
             : Row(
@@ -238,15 +208,15 @@ class _PaperButtonState extends State<PaperButton> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (widget.icon != null) ...[
-                    Icon(widget.icon, size: 18, color: Colors.white),
+                    Icon(widget.icon, size: 18, color: label),
                     const SizedBox(width: 6),
                   ],
                   Text(
                     widget.label,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
+                    style: TextStyle(
+                      color: label,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
                     ),
                   ),
                   if (widget.costPoints != null) ...[
@@ -257,14 +227,14 @@ class _PaperButtonState extends State<PaperButton> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: label.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         '${widget.costPoints}P',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        style: TextStyle(
+                          color: label,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
                       ),
@@ -277,15 +247,14 @@ class _PaperButtonState extends State<PaperButton> {
   }
 }
 
-/// Compact gradient sticker icon-button for app-bar actions (add friend, etc.)
-/// — a hotpink→purple circle with an ink border, gloss, hard shadow, press-in
-/// and a light haptic. Cleaner and more on-brand than a bare Material icon.
+/// Compact accent icon-button for app-bar actions (add friend, etc.): a solid
+/// circle inside a 44pt tap area, with a light haptic.
 class PaperRoundButton extends StatefulWidget {
   const PaperRoundButton({
     super.key,
     required this.icon,
     required this.onPressed,
-    this.size = 40,
+    this.size = 38,
     this.tooltip,
   });
 
@@ -312,31 +281,25 @@ class _PaperRoundButtonState extends State<PaperRoundButton> {
         HapticFeedback.lightImpact();
         widget.onPressed?.call();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        width: widget.size,
-        height: widget.size,
-        transform: Matrix4.translationValues(_down ? 2 : 0, _down ? 2 : 0, 0),
-        foregroundDecoration: stickerGloss(
-          shape: BoxShape.circle,
-          strength: 0.3,
-        ),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [p.coral, p.coralDeep],
-          ),
-          border: Border.all(color: p.ink, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: p.hardShadow,
-              offset: Offset(_down ? 0 : 2, _down ? 0 : 2),
+      child: SizedBox(
+        width: kMinTapTarget,
+        height: kMinTapTarget,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _down ? Color.lerp(p.coralDeep, p.ink, 0.12) : p.coralDeep,
             ),
-          ],
+            child: Icon(
+              widget.icon,
+              color: paperOnAccent(context),
+              size: widget.size * 0.5,
+            ),
+          ),
         ),
-        child: Icon(widget.icon, color: Colors.white, size: widget.size * 0.5),
       ),
     );
     if (widget.tooltip == null) return btn;
@@ -351,38 +314,27 @@ class StampTicket extends StatelessWidget {
   final double rotate;
   @override
   Widget build(BuildContext context) {
+    // Soft tinted tag; [rotate] is kept for API compatibility and ignored.
     final p = context.paper;
-    // Use the deeper coral in light mode so the small bold label meets WCAG AA
-    // on the cream/card surface; the lifted coral already passes in dark mode.
-    final stamp = Theme.of(context).brightness == Brightness.dark
-        ? p.coral
-        : p.coralDeep;
-    return Transform.rotate(
-      angle: rotate,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: stamp,
-            width: 1.5,
-            style: BorderStyle.solid,
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: p.stampBlue,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: p.ink,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
         ),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            color: stamp,
-            fontWeight: FontWeight.w800,
-            fontSize: 12,
-          ),
-          child: child,
-        ),
+        child: child,
       ),
     );
   }
 }
 
-/// Emoji/photo inside a white polaroid frame, slightly rotated.
+/// Round avatar frame for a photo, initial or placeholder glyph.
 class PolaroidAvatar extends StatelessWidget {
   const PolaroidAvatar({
     super.key,
@@ -396,25 +348,11 @@ class PolaroidAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    return Transform.rotate(
-      angle: rotate,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          // Sticker: ink border + hard offset shadow, slight playful tilt.
-          color: p.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: p.ink, width: 2.5),
-          boxShadow: [
-            BoxShadow(color: p.hardShadow, offset: const Offset(3, 3)),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(11),
-          child: Center(child: child),
-        ),
-      ),
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: p.stampBlue, shape: BoxShape.circle),
+      child: ClipOval(child: Center(child: child)),
     );
   }
 }
@@ -456,18 +394,9 @@ BoxDecoration stickerGloss({
   BoxShape shape = BoxShape.rectangle,
   double strength = 0.28,
 }) {
-  return BoxDecoration(
-    shape: shape,
-    borderRadius: shape == BoxShape.rectangle ? borderRadius : null,
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.center,
-      colors: [
-        Colors.white.withValues(alpha: strength),
-        Colors.white.withValues(alpha: 0),
-      ],
-    ),
-  );
+  // Retired with the sticker look: fills are flat now. Kept so callers that
+  // still pass it as a foregroundDecoration compile and draw nothing.
+  return const BoxDecoration();
 }
 
 /// Sticker-style progress bar: a paper track with a thick ink border and a
@@ -475,7 +404,7 @@ BoxDecoration stickerGloss({
 /// null for an indeterminate sliding sweep. One shared bar so every progress
 /// surface (model download, onboarding) looks identical.
 class PaperProgressBar extends StatefulWidget {
-  const PaperProgressBar({super.key, required this.value, this.height = 16});
+  const PaperProgressBar({super.key, required this.value, this.height = 8});
   final double? value;
   final double height;
 
@@ -525,9 +454,8 @@ class _PaperProgressBarState extends State<PaperProgressBar>
     return Container(
       height: widget.height,
       decoration: BoxDecoration(
-        color: p.paperBg,
+        color: p.cardEdge,
         borderRadius: radius,
-        border: Border.all(color: p.ink, width: 2),
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -536,7 +464,7 @@ class _PaperProgressBarState extends State<PaperProgressBar>
             final w = constraints.maxWidth;
             final fill = DecoratedBox(
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [p.coral, p.coralDeep]),
+                color: p.coralDeep,
                 borderRadius: radius,
               ),
             );
@@ -588,12 +516,12 @@ class PersonAvatarGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.paper;
     return Container(
-      color: p.paperBg,
+      color: p.stampBlue,
       alignment: Alignment.center,
       child: Icon(
         Icons.person_rounded,
-        size: size * 0.62,
-        color: p.inkSoft.withValues(alpha: 0.75),
+        size: size * 0.56,
+        color: p.coralDeep.withValues(alpha: 0.7),
       ),
     );
   }
@@ -610,9 +538,23 @@ class WashiTape extends StatelessWidget {
   final double width, height, rotate;
   @override
   Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: rotate,
-      child: Container(width: width, height: height, color: context.paper.tape),
-    );
+    // Decoration retired with the sticker look.
+    return const SizedBox.shrink();
   }
 }
+
+/// Soft two-layer lift used by cards and sheets in place of outlines.
+List<BoxShadow> paperCardShadow(BuildContext context) {
+  final p = context.paper;
+  return [
+    BoxShadow(color: p.softShadow, blurRadius: 2, offset: const Offset(0, 1)),
+    BoxShadow(color: p.softShadow, blurRadius: 20, offset: const Offset(0, 6)),
+  ];
+}
+
+/// Label colour on an accent ([PaperColors.coralDeep]) fill: white in light
+/// mode (5.8:1), near-black in dark mode where the accent is light (7.4:1).
+Color paperOnAccent(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF16121D)
+    : Colors.white;

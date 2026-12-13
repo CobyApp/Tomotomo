@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/learning/review_schedule.dart';
+import '../../core/learning/speaker.dart';
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_theme.dart';
@@ -25,41 +28,82 @@ class NotebookStudyScreen extends StatefulWidget {
 }
 
 class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
-  late List<SavedExpression> _cards;
+  List<SavedExpression> _cards = const [];
+  ReviewSchedule? _schedule;
   int _index = 0;
   int _known = 0;
   int _review = 0;
   bool _revealed = false;
   bool _complete = false;
 
+  /// Nothing was due when the session opened.
+  bool _nothingDue = false;
+
+  /// Words missed this session, so each comes back once at the end.
+  final Set<String> _requeued = {};
+
   @override
   void initState() {
     super.initState();
-    _reset();
+    ReviewSchedule.load().then((schedule) {
+      if (!mounted) return;
+      unawaited(schedule.retain(widget.items.map((e) => e.id)));
+      setState(() {
+        _schedule = schedule;
+        _reset(dueOnly: true);
+      });
+    });
   }
 
-  void _reset() {
-    _cards = List<SavedExpression>.of(widget.items)..shuffle();
+  @override
+  void dispose() {
+    Speaker.instance.stop();
+    super.dispose();
+  }
+
+  /// Due words first, the most overdue first; with [dueOnly] off, every word
+  /// in a shuffled order.
+  void _reset({required bool dueOnly}) {
+    final schedule = _schedule;
+    final now = DateTime.now();
+    if (dueOnly && schedule != null) {
+      final due = widget.items.where((e) => schedule.isDue(e.id, now)).toList()
+        ..sort((a, b) {
+          final da = schedule.stateOf(a.id)?.due ?? DateTime(0);
+          final db = schedule.stateOf(b.id)?.due ?? DateTime(0);
+          return da.compareTo(db);
+        });
+      _cards = due;
+      _nothingDue = due.isEmpty && widget.items.isNotEmpty;
+    } else {
+      _cards = List<SavedExpression>.of(widget.items)..shuffle();
+      _nothingDue = false;
+    }
     _index = 0;
     _known = 0;
     _review = 0;
     _revealed = false;
+    _requeued.clear();
     _complete = _cards.isEmpty;
   }
 
-  void _restart() => setState(_reset);
+  void _restart() => setState(() => _reset(dueOnly: false));
 
   void _reveal() {
     if (!_revealed && !_complete) setState(() => _revealed = true);
   }
 
-  void _answer({required bool known}) {
+  void _answer(ReviewGrade grade) {
     if (!_revealed || _complete) return;
+    final item = _cards[_index];
+    unawaited(_schedule?.answer(item.id, grade));
     setState(() {
-      if (known) {
-        _known++;
-      } else {
+      if (grade == ReviewGrade.hard) {
         _review++;
+        // Back once at the end of this session, not in an endless loop.
+        if (_requeued.add(item.id)) _cards = [..._cards, item];
+      } else {
+        _known++;
       }
       if (_index >= _cards.length - 1) {
         _complete = true;
@@ -70,8 +114,71 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
     });
   }
 
+  String _intervalLabel(ReviewGrade grade) {
+    final next = ReviewSchedule.next(
+      _schedule?.stateOf(_cards[_index].id),
+      grade,
+      DateTime.now(),
+    );
+    if (grade == ReviewGrade.hard) return context.tr('srsIn10m');
+    if (next.intervalDays == 1) return context.tr('srsTomorrow');
+    return context.tr('srsInDays', params: {'n': '${next.intervalDays}'});
+  }
+
+  Widget _gradeButton(ReviewGrade grade, String label, {bool primary = false}) {
+    final p = context.paper;
+    final fg = primary ? paperOnAccent(context) : p.ink;
+    return Expanded(
+      child: Material(
+        color: primary ? p.coralDeep : p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PaperRadii.button),
+          side: primary ? BorderSide.none : BorderSide(color: p.cardEdge, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(PaperRadii.button),
+          onTap: () => _answer(grade),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _intervalLabel(grade),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: primary ? fg.withValues(alpha: 0.85) : p.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_schedule == null) {
+      return PaperScaffold(
+        title: context.tr('notebookStudyTitle'),
+        body: const SizedBox.shrink(),
+      );
+    }
     return PaperScaffold(
       title: context.tr('notebookStudyTitle'),
       body: SafeArea(
@@ -109,13 +216,13 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
               '${_index + 1} / ${_cards.length}',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: p.ink,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        PaperProgressBar(value: progress.clamp(0.0, 1.0), height: 14),
+        PaperProgressBar(value: progress.clamp(0.0, 1.0)),
         const SizedBox(height: 20),
         Expanded(
           child: Center(
@@ -129,7 +236,7 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
                 ),
               ),
               child: _StudyCard(
-                key: ValueKey('${item.id}_$_revealed'),
+                key: ValueKey('${item.id}_${_revealed}_$_index'),
                 item: item,
                 revealed: _revealed,
                 notebookLanguage: widget.notebookLanguage,
@@ -148,28 +255,17 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
         else
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _answer(known: false),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(context.tr('notebookStudyAgain')),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: p.ink,
-                    side: BorderSide(color: p.cardEdge),
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(PaperRadii.button),
-                    ),
-                  ),
-                ),
+              _gradeButton(ReviewGrade.hard, context.tr('notebookStudyHard')),
+              const SizedBox(width: 8),
+              _gradeButton(
+                ReviewGrade.unsure,
+                context.tr('notebookStudyUnsure'),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: PaperButton(
-                  icon: Icons.check_rounded,
-                  label: context.tr('notebookStudyKnow'),
-                  onPressed: () => _answer(known: true),
-                ),
+              const SizedBox(width: 8),
+              _gradeButton(
+                ReviewGrade.easy,
+                context.tr('notebookStudyEasy'),
+                primary: true,
               ),
             ],
           ),
@@ -179,7 +275,41 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
 
   Widget _buildSummary(BuildContext context) {
     final p = context.paper;
-    final total = math.max(1, _cards.length);
+    if (_nothingDue) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle_rounded, size: 56, color: p.coralDeep),
+            const SizedBox(height: 16),
+            Text(
+              context.tr('notebookStudyAllDone'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: p.ink,
+              ),
+            ),
+            const SizedBox(height: 24),
+            PaperButton(
+              icon: Icons.shuffle_rounded,
+              label: context.tr('notebookStudyReviewAll'),
+              onPressed: _restart,
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                context.tr('notebookStudyClose'),
+                style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final total = math.max(1, _known + _review);
     final percent = ((_known / total) * 100).round();
     return Center(
       child: SingleChildScrollView(
@@ -190,20 +320,12 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: p.coral,
+                color: p.coralDeep,
                 borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-                  BoxShadow(
-                    color: p.softShadow,
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.celebration_rounded,
-                color: Colors.white,
+                color: paperOnAccent(context),
                 size: 46,
               ),
             ),
@@ -227,8 +349,8 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
                   child: _ResultTile(
                     icon: Icons.refresh_rounded,
                     value: _review,
-                    label: context.tr('notebookStudyAgain'),
-                    color: p.coral,
+                    label: context.tr('notebookStudyHard'),
+                    color: p.inkSoft,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -236,8 +358,8 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
                   child: _ResultTile(
                     icon: Icons.check_rounded,
                     value: _known,
-                    label: context.tr('notebookStudyKnow'),
-                    color: p.stampBlue,
+                    label: context.tr('notebookStudyEasy'),
+                    color: p.coralDeep,
                   ),
                 ),
               ],
@@ -306,14 +428,7 @@ class _StudyCard extends StatelessWidget {
             color: p.card,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: p.cardEdge),
-            boxShadow: [
-              BoxShadow(color: p.hardShadow, offset: const Offset(0, 4)),
-              BoxShadow(
-                color: p.softShadow,
-                blurRadius: 22,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            boxShadow: paperCardShadow(context),
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -338,13 +453,20 @@ class _StudyCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontFamilyFallback: cuteDisplayFallback(notebookLanguage),
                   fontFamily: notebookLanguage == 'ko' ? 'Pretendard' : null,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: p.ink,
                   height: 1.25,
                 ),
               ),
+              const SizedBox(height: 8),
+              IconButton(
+                tooltip: context.tr('noteWordListenA11y', params: {'word': word}),
+                onPressed: () => Speaker.instance.speak(word, notebookLanguage),
+                icon: Icon(Icons.volume_up_rounded, color: p.coralDeep),
+              ),
               if (revealed) ...[
-                if (reading != null && reading.isNotEmpty) ...[
+                // A reading identical to the word (kana-only words) adds nothing.
+                if (reading != null && reading.isNotEmpty && reading != word) ...[
                   const SizedBox(height: 10),
                   Text(
                     reading,
@@ -440,7 +562,7 @@ class _ResultTile extends StatelessWidget {
           Text(
             '$value',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: p.ink,
             ),
           ),

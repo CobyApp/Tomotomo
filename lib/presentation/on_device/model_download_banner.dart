@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_tokens.dart';
+import '../../core/ui/paper/paper_widgets.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
@@ -56,10 +57,7 @@ class ModelDownloadBanner extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: p.card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: p.ink, width: 2.5),
-                  boxShadow: [
-                    BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-                  ],
+                  boxShadow: paperCardShadow(context),
                 ),
                 child: Row(
                   children: [
@@ -87,7 +85,7 @@ class ModelDownloadBanner extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: p.ink,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                             ),
                           ),
@@ -126,7 +124,7 @@ class ModelDownloadBanner extends StatelessWidget {
                           context.tr('retry'),
                           style: TextStyle(
                             color: p.coralDeep,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
                         ),
@@ -136,7 +134,7 @@ class ModelDownloadBanner extends StatelessWidget {
                         downloading ? '$pct%' : '…',
                         style: TextStyle(
                           color: p.coral,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
                       ),

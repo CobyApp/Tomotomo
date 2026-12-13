@@ -71,14 +71,12 @@ void main() {
       expect(bodyOf(PaperTheme.light)?.fontFamily, 'Pretendard');
     });
 
-    test('the display font keeps the brand voice in Japanese', () {
-      // The point of the change is the body text only: titles and the wordmark
-      // must still be the rounded face, or Japanese loses its personality.
+    test('headings use the body face in Japanese too', () {
+      // Soft minimal: titles are the body face set bold, not a rounded display
+      // font, so a Japanese heading and the text under it match.
       appLanguageCode = 'ja';
-      expect(cuteDisplay().fontFamily, 'CuteKo');
-      expect(cuteDisplay().fontFamilyFallback, contains('CuteJp'));
-      expect(PaperTheme.light.textTheme.headlineMedium?.fontFamilyFallback,
-          contains('CuteJp'));
+      expect(cuteDisplay().fontFamily, bodyFontFamily('ja'));
+      expect(cuteDisplay().fontFamilyFallback, isNot(contains('CuteJp')));
     });
   });
 }

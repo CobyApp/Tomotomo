@@ -41,11 +41,10 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: p.coral.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: p.coral.withValues(alpha: 0.20)),
+                color: p.stampBlue,
+                shape: BoxShape.circle,
               ),
-              child: Icon(Icons.auto_awesome_rounded, size: 30, color: p.coral),
+              child: Icon(Icons.auto_awesome_rounded, size: 30, color: p.coralDeep),
             ),
           ),
           const SizedBox(height: 16),
@@ -53,7 +52,7 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
             context.tr('onDeviceModelHeadline'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: p.ink,
             ),
           ),
@@ -216,7 +215,7 @@ class _ModelStatus extends StatelessWidget {
                 ),
                 Text(
                   '$percent%',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: p.ink),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: p.ink),
                 ),
               ],
             ),
@@ -246,14 +245,14 @@ class _ModelStatus extends StatelessWidget {
     if (snapshot.phase == OnDeviceModelPhase.ready) {
       return _StatusCard(
         icon: Icons.check_rounded,
-        iconColor: p.stampBlue,
-        iconBackground: p.stampBlue.withValues(alpha: 0.14),
+        iconColor: p.coralDeep,
+        iconBackground: p.stampBlue,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               context.tr('onDeviceModelReady'),
-              style: TextStyle(fontWeight: FontWeight.w800, color: p.ink),
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.ink),
             ),
             if (snapshot.backend != null) ...[
               const SizedBox(height: 3),
@@ -318,11 +317,10 @@ class _StatusCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: iconBackground ?? p.coral.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.ink, width: 2),
+              color: iconBackground ?? p.stampBlue,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: iconColor ?? p.coral, size: 24),
+            child: Icon(icon, color: iconColor ?? p.coralDeep, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(child: child),
