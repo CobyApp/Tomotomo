@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../core/locale/languages.dart';
 import '../../domain/entities/character.dart';
 
@@ -281,12 +283,24 @@ String _levelGuidance(String level, String friendLanguage) {
     }
   }
 
-  final casual = reg('반말/편한 말투', 'フレンドリーなタメ口',
-      'a casual, friendly tone', '轻松亲切的口语（你）');
-  final trendy = reg('요즘 쓰는 MZ 표현', '若者言葉・流行り言葉',
-      'current everyday slang', '网络流行语/年轻人用语');
-  final polite = reg('존댓말·격식 있는 표현', '敬語・丁寧語',
-      'a polite, professional register', '商务敬语（您）');
+  final casual = reg(
+    '반말/편한 말투',
+    'フレンドリーなタメ口',
+    'a casual, friendly tone',
+    '轻松亲切的口语（你）',
+  );
+  final trendy = reg(
+    '요즘 쓰는 MZ 표현',
+    '若者言葉・流行り言葉',
+    'current everyday slang',
+    '网络流行语/年轻人用语',
+  );
+  final polite = reg(
+    '존댓말·격식 있는 표현',
+    '敬語・丁寧語',
+    'a polite, professional register',
+    '商务敬语（您）',
+  );
   switch (level) {
     case 'beginner':
       return 'The learner is a BEGINNER. Use very simple, short sentences and '
@@ -346,13 +360,15 @@ String buildChatReplySystemPrompt(
   final exampleVocab = _exampleVocabulary(friendLang)
       .map(
         (e) =>
-            '{"word":"${e.word}","reading":"${e.reading}",'
-            '"$meaningKey":"${e.meaningHint(appUiLanguageCode)}"}',
+            // jsonEncode: the English hints quote words ("today"), and
+            // pasted raw they taught the model to leave quotes unescaped.
+            '{"word":${jsonEncode(e.word)},"reading":${jsonEncode(e.reading)},'
+            '"$meaningKey":${jsonEncode(e.meaningHint(appUiLanguageCode))}}',
       )
       .join(',');
   final studySheetExample =
-      '{"content":"${_exampleSentence(friendLang)}",'
-      '"full_translation":"${_exampleSentence(appUiLanguageCode)}",'
+      '{"content":${jsonEncode(_exampleSentence(friendLang))},'
+      '"full_translation":${jsonEncode(_exampleSentence(appUiLanguageCode))},'
       '"vocabulary":[$exampleVocab],'
       '"correction":"","correction_note":""}';
   final languageRule = crossLanguage
@@ -441,14 +457,16 @@ The learner reads $explanationLanguage. The utterance is in $friendLanguageBare.
   final exampleVocab = _exampleVocabulary(friendLang)
       .map(
         (e) =>
-            '{"word":"${e.word}","reading":"${e.reading}",'
-            '"$meaningKey":"${e.meaningHint(appUiLanguageCode)}"}',
+            // jsonEncode: the English hints quote words ("today"), and
+            // pasted raw they taught the model to leave quotes unescaped.
+            '{"word":${jsonEncode(e.word)},"reading":${jsonEncode(e.reading)},'
+            '"$meaningKey":${jsonEncode(e.meaningHint(appUiLanguageCode))}}',
       )
       .join(',');
   final analysisExample =
-      '{"content":"${_exampleSentence(friendLang)}",'
-      '"full_translation":"${_exampleSentence(appUiLanguageCode)}",'
-      '"learning_note":"${_exampleMeaning(appUiLanguageCode)}",'
+      '{"content":${jsonEncode(_exampleSentence(friendLang))},'
+      '"full_translation":${jsonEncode(_exampleSentence(appUiLanguageCode))},'
+      '"learning_note":${jsonEncode(_exampleMeaning(appUiLanguageCode))},'
       '"vocabulary":[$exampleVocab]}';
 
   return '''
