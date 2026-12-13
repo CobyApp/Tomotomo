@@ -10,7 +10,8 @@ import 'package:provider/provider.dart';
 
 final class _StubProfiles implements ProfileRepository {
   @override
-  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+  dynamic noSuchMethod(Invocation i) =>
+      throw UnsupportedError('${i.memberName}');
 }
 
 /// The learning-note button replaced a bare (i) icon that was a 34pt target
@@ -36,13 +37,16 @@ void main() {
     ),
   );
 
-  testWidgets('note button says what it opens and is at least 44pt', (
+  testWidgets('note button is an icon, labelled for readers, at least 44pt', (
     tester,
   ) async {
     var taps = 0;
     await tester.pumpWidget(host(onTap: () => taps++));
 
-    expect(find.text('노트'), findsOneWidget);
+    // Icon only: the label is a tooltip and the screen-reader name.
+    expect(find.text('노트'), findsNothing);
+    expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+    expect(find.byTooltip('노트'), findsOneWidget);
     final button = find.bySemanticsLabel('학습 노트 열기');
     expect(button, findsOneWidget);
 
@@ -56,6 +60,6 @@ void main() {
 
   testWidgets('no note button without a note to open', (tester) async {
     await tester.pumpWidget(host());
-    expect(find.text('노트'), findsNothing);
+    expect(find.byIcon(Icons.menu_book_rounded), findsNothing);
   });
 }

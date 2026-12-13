@@ -255,7 +255,8 @@ class _NoteButton extends StatelessWidget {
   }
 }
 
-/// Compact pill beside a bubble, padded to a 44 by 44 hit area.
+/// Small round icon button beside a bubble, padded to a 44 by 44 hit area.
+/// The label shows as a tooltip on long press and is read by screen readers.
 class _BubblePill extends StatelessWidget {
   const _BubblePill({
     required this.icon,
@@ -272,49 +273,33 @@ class _BubblePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    return Semantics(
-      button: true,
-      label: semanticsLabel,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: kMinTapTarget,
-            minHeight: kMinTapTarget,
-          ),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 7, 9),
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: semanticsLabel,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: kMinTapTarget,
+              minHeight: kMinTapTarget,
+            ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: p.card,
-                  borderRadius: BorderRadius.circular(PaperRadii.pill),
+                  shape: BoxShape.circle,
                   border: Border.all(color: p.cardEdge, width: 1.5),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 14,
-                      color: p.coralDeep,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink,
-                      ),
-                    ),
-                  ],
-                ),
+                child: Icon(icon, size: 17, color: p.coralDeep),
               ),
             ),
           ),
