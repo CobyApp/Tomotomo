@@ -497,6 +497,9 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                                   child: PaperLoading(size: 9),
                                 )
                               : IconButton(
+                                  tooltip: context.tr(
+                                    done ? 'wordSavedTooltip' : 'wordSaveTooltip',
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   onPressed: done
