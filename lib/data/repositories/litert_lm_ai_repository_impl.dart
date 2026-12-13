@@ -138,6 +138,14 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
         ..writeln(memory)
         ..writeln();
     }
+    // Repeated beside the dialogue: small models act on what is close to the
+    // message far more than on the system prompt.
+    final userName = _userName;
+    if (userName != null) {
+      prompt
+        ..writeln('THE USER (your friend) IS NAMED: ${jsonEncode(userName)}')
+        ..writeln();
+    }
     prompt
       ..writeln('RECENT DIALOGUE (oldest to newest)')
       ..writeln(transcript.isEmpty ? '(none)' : transcript)
