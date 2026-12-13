@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_loading.dart';
+import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
 import '../../data/on_device/on_device_model_manager.dart';
@@ -19,20 +20,16 @@ class ModelDownloadBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.paper;
     return Consumer<OnDeviceModelManager>(
       builder: (context, manager, _) {
         final phase = manager.snapshot.phase;
-        final failed = phase == OnDeviceModelPhase.error;
-        final active =
+        // Stay visible on failure: silently disappearing left the user with no
+        // idea what happened and no way to start the download again.
+        final visible =
             phase == OnDeviceModelPhase.downloading ||
-            phase == OnDeviceModelPhase.finalizing;
-        // Stay visible on failure — silently disappearing left the user with
-        // no idea what happened and no way to start the download again.
-        if (!active && !failed) return const SizedBox.shrink();
-
-        final downloading = phase == OnDeviceModelPhase.downloading;
-        final pct = (manager.snapshot.progress.clamp(0.0, 1.0) * 100).round();
+            phase == OnDeviceModelPhase.finalizing ||
+            phase == OnDeviceModelPhase.error;
+        if (!visible) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.navDockInset,
@@ -40,111 +37,167 @@ class ModelDownloadBanner extends StatelessWidget {
             AppSpacing.navDockInset,
             8,
           ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const OnDeviceModelSetupScreen(),
-                ),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: p.card,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: paperCardShadow(context),
-                ),
-                child: Row(
-                  children: [
-                    if (failed)
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 18,
-                        color: p.coralDeep,
-                      )
-                    else
-                      PaperLoading(size: 5),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            failed
-                                ? context.tr('modelDlFailedShort')
-                                : downloading
-                                ? context.tr('modelDlProgress')
-                                : context.tr('onDeviceModelFinalizing'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                          // Concrete megabytes, so a long download never looks
-                          // frozen behind a stationary percentage.
-                          if (downloading)
-                            Text(
-                              modelDownloadSizeLabel(manager.snapshot.progress),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: p.inkSoft,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (failed)
-                      // Full reset + fresh download, so a stuck/failed attempt
-                      // can always be recovered from right here.
-                      TextButton(
-                        onPressed: () => manager.retryInstall(),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          // Size.zero plus shrinkWrap left this as tall as its
-                          // label — the smallest target in the app, on the retry
-                          // for a failed model install.
-                          minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          context.tr('retry'),
-                          style: TextStyle(
-                            color: p.coralDeep,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      )
-                    else
-                      Text(
-                        downloading ? '$pct%' : '…',
-                        style: TextStyle(
-                          color: p.coral,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                  ],
-                ),
+          child: ModelDownloadPill(
+            manager: manager,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const OnDeviceModelSetupScreen(),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The download status card itself, shared by the main screen and onboarding:
+/// what is happening, real megabytes, and a thin progress bar, so a 2.6 GB
+/// download never looks frozen behind a percentage.
+class ModelDownloadPill extends StatelessWidget {
+  const ModelDownloadPill({super.key, required this.manager, this.onTap});
+
+  final OnDeviceModelManager manager;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    final snap = manager.snapshot;
+    final phase = snap.phase;
+    final progress = snap.progress.clamp(0.0, 1.0);
+    final pct = (progress * 100).round();
+    final failed = phase == OnDeviceModelPhase.error;
+    final ready = phase == OnDeviceModelPhase.ready;
+    final downloading = phase == OnDeviceModelPhase.downloading;
+    final finalizing = phase == OnDeviceModelPhase.finalizing;
+
+    final String title;
+    final String? subtitle;
+    if (ready) {
+      title = context.tr('modelDlReady');
+      subtitle = null;
+    } else if (failed) {
+      title = context.tr('modelDlFailedShort');
+      subtitle = context.tr('modelDlFailedHint');
+    } else if (downloading) {
+      title = context.tr('modelDlProgress');
+      subtitle = modelDownloadSizeLabel(progress);
+    } else if (finalizing) {
+      title = context.tr('onDeviceModelFinalizing');
+      subtitle = null;
+    } else {
+      title = context.tr('modelDlStarting');
+      subtitle = null;
+    }
+
+    final Widget lead;
+    if (ready) {
+      lead = Icon(Icons.check_circle_rounded, size: 20, color: p.coralDeep);
+    } else if (failed) {
+      lead = Icon(
+        Icons.error_outline_rounded,
+        size: 20,
+        color: Theme.of(context).colorScheme.error,
+      );
+    } else {
+      // Intrinsic width of PaperLoading(size: s) is 4.2*s, so 5 fits 22px.
+      lead = const SizedBox(
+        width: 22,
+        height: 20,
+        child: Center(child: PaperLoading(size: 5)),
+      );
+    }
+
+    Widget? trailing;
+    if (failed) {
+      trailing = TextButton(
+        onPressed: () => manager.retryInstall(),
+        style: TextButton.styleFrom(
+          foregroundColor: p.coralDeep,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          // shrinkWrap drops Material's own padding, so the declared minimum is
+          // the whole tap target for recovering a failed install.
+          minimumSize: const Size(kMinTapTarget, kMinTapTarget),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: TextStyle(
+            fontFamily: bodyFontFamily(),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: Text(context.tr('retry')),
+      );
+    } else if (downloading) {
+      trailing = Text(
+        '$pct%',
+        style: TextStyle(
+          color: p.coralDeep,
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+        ),
+      );
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: p.card,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: paperCardShadow(context),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  lead,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: p.ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.inkSoft,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (trailing != null) ...[const SizedBox(width: 8), trailing],
+                ],
+              ),
+              if (downloading || finalizing) ...[
+                const SizedBox(height: 8),
+                PaperProgressBar(value: finalizing ? null : progress, height: 4),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import '../../core/image/image_crop.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/locale/languages.dart';
 import '../../core/ui/app_tokens.dart';
+import '../../core/ui/paper/friend_avatar.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_theme.dart';
@@ -18,12 +19,11 @@ import '../../core/ui/paper/paper_widgets.dart';
 import '../../data/character/characters_data.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/entities/character_record.dart';
-import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../../domain/repositories/character_record_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../locale/friend_language_notifier.dart';
 import '../locale/l10n_context.dart';
-import '../on_device/model_download_labels.dart';
+import '../on_device/model_download_banner.dart';
 import '../locale/locale_notifier.dart';
 import 'onboarding_notifier.dart';
 
@@ -153,6 +153,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _pageController.nextPage(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _back() {
+    FocusScope.of(context).unfocus();
+    _pageController.previousPage(
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeOut,
     );
@@ -350,7 +358,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     body: context.tr('onboardingIntro2Body'),
                   ),
                   IntroSlide(
-                    icon: Icons.offline_bolt_rounded,
+                    icon: Icons.lock_rounded,
                     title: context.tr('onboardingIntro3Title'),
                     body: context.tr('onboardingIntro3Body'),
                   ),
@@ -392,12 +400,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               child: _saving
                   ? Center(child: PaperLoading(size: 9))
-                  : PaperButton(
-                      label: _onLastPage
-                          ? context.tr('onboardingStart')
-                          : context.tr('onboardingNext'),
-                      icon: _onLastPage ? Icons.favorite_rounded : null,
-                      onPressed: _nextBlocked ? null : _next,
+                  : Row(
+                      children: [
+                        // Swiping back worked but nothing said so; a visible
+                        // way back to fix the name or the language.
+                        if (_page > 0) ...[
+                          IconButton(
+                            onPressed: _back,
+                            tooltip: context.tr('characterStepBack'),
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: p.inkSoft,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: PaperButton(
+                            label: _onLastPage
+                                ? context.tr('onboardingStart')
+                                : context.tr('onboardingNext'),
+                            icon: _onLastPage ? Icons.favorite_rounded : null,
+                            onPressed: _nextBlocked ? null : _next,
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ],
@@ -407,122 +434,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// Thin floating model-download pill — the same compact style as the
-/// main-screen [ModelDownloadBanner], shown above the onboarding button so the
-/// download stays unobtrusive while the user sets up their friend.
+/// The model download, shown under every onboarding page so the user can see
+/// it running while they set up; the same card the main screen uses.
 class _DownloadStatus extends StatelessWidget {
   const _DownloadStatus();
 
   @override
   Widget build(BuildContext context) {
-    final p = context.paper;
     return Consumer<OnDeviceModelManager>(
-      builder: (context, manager, _) {
-        final snap = manager.snapshot;
-        final phase = snap.phase;
-        final pct = (snap.progress.clamp(0.0, 1.0) * 100).round();
-
-        final Widget lead;
-        final String title;
-        Widget? trailing;
-        if (phase == OnDeviceModelPhase.ready) {
-          lead = Icon(Icons.check_circle_rounded, size: 16, color: p.coralDeep);
-          title = context.tr('modelDlReady');
-        } else if (phase == OnDeviceModelPhase.error) {
-          lead = Icon(
-            Icons.error_outline_rounded,
-            size: 16,
-            color: p.coralDeep,
-          );
-          title = context.tr('modelDlError');
-          trailing = TextButton(
-            onPressed: () => manager.retryInstall(),
-            style: TextButton.styleFrom(
-              foregroundColor: p.coralDeep,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              // shrinkWrap drops Material's own padding, so the declared minimum
-              // is the whole tap target; 30 left the only way to recover a failed
-              // model install under the 44pt minimum.
-              minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            child: Text(context.tr('retry')),
-          );
-        } else {
-          lead = PaperLoading(size: 5);
-          if (phase == OnDeviceModelPhase.downloading) {
-            title = context.tr('modelDlProgress');
-            trailing = Text(
-              '$pct%',
-              style: TextStyle(
-                color: p.coralDeep,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            );
-          } else if (phase == OnDeviceModelPhase.finalizing) {
-            title = context.tr('onDeviceModelFinalizing');
-          } else {
-            title = context.tr('modelDlStarting');
-          }
-        }
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageH,
-            2,
-            AppSpacing.pageH,
-            8,
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: p.card,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: paperCardShadow(context),
-            ),
-            child: Row(
-              children: [
-                lead,
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: p.ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      // Real megabytes moving — a bare % looks frozen for
-                      // minutes on a ~2.6GB download.
-                      if (phase == OnDeviceModelPhase.downloading)
-                        Text(
-                          modelDownloadSizeLabel(snap.progress),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: p.inkSoft,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing],
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (context, manager, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageH,
+          2,
+          AppSpacing.pageH,
+          8,
+        ),
+        child: ModelDownloadPill(manager: manager),
+      ),
     );
   }
 }
@@ -755,7 +683,6 @@ class _ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    final radius = BorderRadius.circular(PaperRadii.button);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.pageH,
@@ -792,8 +719,8 @@ class _ProfilePage extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.person_rounded,
-              size: 48,
+              Icons.waving_hand_rounded,
+              size: 44,
               color: p.coralDeep,
             ),
           ),
@@ -825,27 +752,9 @@ class _ProfilePage extends StatelessWidget {
             }
           },
           style: TextStyle(color: p.ink, fontSize: 15),
-          decoration: InputDecoration(
+          decoration: paperInputDecoration(
+            context,
             hintText: context.tr('onboardingYourNameHint'),
-            hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.7)),
-            filled: true,
-            fillColor: p.card,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: p.cardEdge, width: 1.5),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: p.cardEdge, width: 1.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: radius,
-              borderSide: BorderSide(color: p.coralDeep, width: 2),
-            ),
           ),
         ),
       ],
@@ -937,12 +846,19 @@ class _FirstFriendPage extends StatelessWidget {
                       ? const Center(child: PaperLoading(size: 8))
                       : hasAvatar
                       ? null
-                      : Center(
-                          child: Icon(
-                            Icons.person_rounded,
-                            size: 52,
-                            color: p.coralDeep,
-                          ),
+                      // The initial avatar the friend list will show.
+                      : ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: nameController,
+                          builder: (context, value, _) =>
+                              value.text.trim().isEmpty
+                              ? Center(
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    size: 52,
+                                    color: p.coralDeep,
+                                  ),
+                                )
+                              : FriendAvatar(name: value.text, size: 104),
                         ),
                 ),
                 Positioned(
@@ -971,6 +887,7 @@ class _FirstFriendPage extends StatelessWidget {
           Center(
             child: TextButton(
               onPressed: onClearAvatar,
+              style: TextButton.styleFrom(foregroundColor: p.inkSoft),
               child: Text(context.tr('characterRemoveAvatar')),
             ),
           )
@@ -1034,34 +951,12 @@ class _FirstFriendPage extends StatelessWidget {
     int? minLines,
   }) {
     final p = context.paper;
-    final radius = BorderRadius.circular(PaperRadii.button);
     return TextField(
       controller: controller,
       maxLines: maxLines,
       minLines: minLines,
       style: TextStyle(color: p.ink, fontSize: 15),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.7)),
-        filled: true,
-        fillColor: p.card,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: p.cardEdge, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: p.cardEdge, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: p.coralDeep, width: 2),
-        ),
-      ),
+      decoration: paperInputDecoration(context, hintText: hint),
     );
   }
 }

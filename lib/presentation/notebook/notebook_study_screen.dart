@@ -472,7 +472,7 @@ class _StudyCard extends StatelessWidget {
                     reading,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: p.coral,
+                      color: p.coralDeep,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -482,7 +482,7 @@ class _StudyCard extends StatelessWidget {
                   width: 44,
                   height: 3,
                   decoration: BoxDecoration(
-                    color: p.coral,
+                    color: p.coralDeep,
                     borderRadius: BorderRadius.circular(PaperRadii.pill),
                   ),
                 ),

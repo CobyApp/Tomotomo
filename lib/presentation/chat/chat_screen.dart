@@ -9,6 +9,7 @@ import '../../core/ui/paper/friend_avatar.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_dialog.dart';
 import '../../core/ui/paper/paper_bottom_sheet.dart';
+import '../../core/ui/paper/paper_widgets.dart';
 import '../../domain/entities/character.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
@@ -450,7 +451,7 @@ class _ModelGateBar extends StatelessWidget {
         ? context.tr('chatModelChecking')
         : context.tr('chatModelNotReady');
 
-    return SafeArea(
+    final bar = SafeArea(
       top: false,
       child: InkWell(
         onTap: downloading
@@ -477,7 +478,7 @@ class _ModelGateBar extends StatelessWidget {
                   child: Center(child: PaperLoading(size: 5)),
                 )
               else
-                Icon(Icons.download_rounded, size: 18, color: p.coral),
+                Icon(Icons.download_rounded, size: 18, color: p.coralDeep),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -495,6 +496,20 @@ class _ModelGateBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!downloading) return bar;
+    // While it downloads, the same moving bar the main screen shows.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PaperProgressBar(
+          value: snapshot.phase == OnDeviceModelPhase.finalizing
+              ? null
+              : snapshot.progress.clamp(0.0, 1.0),
+          height: 3,
+        ),
+        bar,
+      ],
     );
   }
 }

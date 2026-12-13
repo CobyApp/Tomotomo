@@ -22,7 +22,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
         title: label,
         showChevron: false,
         trailing: notifier.mode == value
-            ? Icon(Icons.check_circle_rounded, color: p.coral, size: 24)
+            ? Icon(Icons.check_circle_rounded, color: p.coralDeep, size: 24)
             : null,
         onTap: () => context.read<ThemeNotifier>().setMode(value),
       );

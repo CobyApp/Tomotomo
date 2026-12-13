@@ -558,3 +558,38 @@ Color paperOnAccent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? const Color(0xFF16121D)
     : Colors.white;
+
+/// The one text-field look: a white field with a hairline edge and an accent
+/// ring on focus. Labels sit in the soft ink, since in bold ink an empty
+/// field's label read as a value already typed.
+InputDecoration paperInputDecoration(
+  BuildContext context, {
+  String? labelText,
+  String? hintText,
+  Widget? prefixIcon,
+  bool alignLabelWithHint = false,
+  String? counterText,
+}) {
+  final p = context.paper;
+  final radius = BorderRadius.circular(PaperRadii.button);
+  OutlineInputBorder edge(Color color, [double width = 1]) => OutlineInputBorder(
+    borderRadius: radius,
+    borderSide: BorderSide(color: color, width: width),
+  );
+  return InputDecoration(
+    labelText: labelText,
+    hintText: hintText,
+    prefixIcon: prefixIcon,
+    alignLabelWithHint: alignLabelWithHint,
+    counterText: counterText,
+    filled: true,
+    fillColor: p.card,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
+    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
+    hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.6)),
+    border: edge(p.cardEdge),
+    enabledBorder: edge(p.cardEdge),
+    focusedBorder: edge(p.coralDeep, 2),
+  );
+}

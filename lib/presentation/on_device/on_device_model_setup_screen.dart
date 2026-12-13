@@ -44,7 +44,7 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
                 color: p.stampBlue,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.auto_awesome_rounded, size: 30, color: p.coralDeep),
+              child: Icon(Icons.forum_rounded, size: 30, color: p.coralDeep),
             ),
           ),
           const SizedBox(height: 16),
@@ -97,8 +97,9 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
                 onPressed: () => _confirmDelete(context, manager),
                 icon: const Icon(Icons.delete_outline_rounded),
                 label: Text(context.tr('onDeviceModelDelete')),
+                // Destructive: in the theme's red, like the other deletes.
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: p.ink,
+                  foregroundColor: Theme.of(context).colorScheme.error,
                   side: BorderSide(color: p.cardEdge),
                   minimumSize: const Size.fromHeight(54),
                   shape: RoundedRectangleBorder(
@@ -127,7 +128,7 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '${(OnDeviceModelConfig.byteCount / 1000000000).toStringAsFixed(2)} GB',
+                  '${(OnDeviceModelConfig.byteCount / 1000000000).toStringAsFixed(1)} GB',
                   style: Theme.of(
                     context,
                   ).textTheme.labelLarge?.copyWith(color: p.ink),
@@ -284,7 +285,7 @@ class _ModelStatus extends StatelessWidget {
       );
     }
     return _StatusCard(
-      icon: Icons.smart_toy_outlined,
+      icon: Icons.download_for_offline_rounded,
       child: Text(
         context.tr('onDeviceModelNotInstalled'),
         style: TextStyle(color: p.ink, height: 1.4),
@@ -318,7 +319,7 @@ class _StatusCard extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: iconBackground ?? p.stampBlue,
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor ?? p.coralDeep, size: 22),
           ),

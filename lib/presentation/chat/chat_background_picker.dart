@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/image/image_crop.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
+import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
 import '../../data/chat_background/chat_background.dart';
@@ -175,7 +176,10 @@ class _ChatBackgroundPickerBodyState extends State<_ChatBackgroundPickerBody> {
                     foregroundColor: p.ink,
                     backgroundColor: p.card,
                     side: BorderSide(color: p.cardEdge, width: 1.5),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    textStyle: TextStyle(
+            fontFamily: bodyFontFamily(),
+            fontWeight: FontWeight.w700,
+          ),
                     minimumSize: const Size.fromHeight(50),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
@@ -250,7 +254,7 @@ class _PreviewCard extends StatelessWidget {
                         width: 24,
                         height: 24,
                         decoration: BoxDecoration(
-                          color: p.coral.withValues(alpha: 0.18),
+                          color: p.coralDeep.withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -259,7 +263,7 @@ class _PreviewCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: p.coral,
+                            color: p.coralDeep,
                           ),
                         ),
                       ),
@@ -317,7 +321,7 @@ class _MiniBubble extends StatelessWidget {
           width: short ? 96 : 150,
           height: 22,
           decoration: BoxDecoration(
-            color: isUser ? p.coral : p.card,
+            color: isUser ? p.coralDeep : p.card,
             borderRadius: radius,
             border: isUser ? null : Border.all(color: p.cardEdge),
           ),
@@ -362,7 +366,7 @@ class _PresetSwatchRow extends StatelessWidget {
               ChatBackground(presetId: preset.id, intensity: 0.8),
             ).top,
             selected: preset.id == selectedId,
-            ring: p.coral,
+            ring: p.coralDeep,
             edge: p.ink,
             labelColor: p.inkSoft,
             onTap: () => onSelected(preset.id),
@@ -478,10 +482,10 @@ class _IntensitySlider extends StatelessWidget {
         ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: p.coral,
+            activeTrackColor: p.coralDeep,
             inactiveTrackColor: p.cardEdge,
             thumbColor: p.coralDeep,
-            overlayColor: p.coral.withValues(alpha: 0.15),
+            overlayColor: p.coralDeep.withValues(alpha: 0.15),
             trackHeight: 5,
           ),
           child: Slider(value: value.clamp(0.0, 1.0), onChanged: onChanged),

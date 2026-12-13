@@ -15,39 +15,6 @@ import '../locale/l10n_context.dart';
 /// Single local user id (no auth).
 const String _localUserId = 'local';
 
-/// Quiet paper-card field decoration shared by every text input on this form.
-InputDecoration _paperFieldDecoration(
-  BuildContext context, {
-  String? labelText,
-  String? hintText,
-}) {
-  final p = context.paper;
-  final radius = BorderRadius.circular(PaperRadii.button);
-  return InputDecoration(
-    labelText: labelText,
-    hintText: hintText,
-    filled: true,
-    fillColor: p.card,
-    // Empty-field labels in the soft colour: in bold ink they read as typed
-    // values.
-    labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
-    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
-    hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.55)),
-    border: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.cardEdge),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.cardEdge),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.coralDeep, width: 2),
-    ),
-  );
-}
-
 /// Edit the local profile display name.
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -201,7 +168,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           const SizedBox(height: 28),
           TextFormField(
             controller: _displayNameController,
-            decoration: _paperFieldDecoration(
+            decoration: paperInputDecoration(
               context,
               labelText: context.tr('displayNameLabel'),
               hintText: context.tr('displayNameHint'),
