@@ -39,6 +39,33 @@ class ChatBubble extends StatelessWidget {
     this.correctionNote,
   });
 
+  /// The friend's bubble with its Listen and Note icons in a quiet row
+  /// under it, where they don't take width from the message.
+  Widget _withActions(Widget bubble) {
+    if (isUser || (onListen == null && onExplanationTap == null)) {
+      return bubble;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bubble,
+        Transform.translate(
+          // Pull the 44pt hit areas in so the icons sit close to the bubble.
+          offset: const Offset(-6, -4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onListen != null) _ListenButton(onTap: onListen!),
+              if (onExplanationTap != null)
+                _NoteButton(onTap: onExplanationTap!),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
@@ -59,7 +86,9 @@ class ChatBubble extends StatelessWidget {
         mainAxisAlignment: isUser
             ? MainAxisAlignment.end
             : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: isUser
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
             FriendAvatar(
@@ -74,52 +103,43 @@ class ChatBubble extends StatelessWidget {
             const SizedBox(width: 2),
           ],
           Flexible(
-            child: GestureDetector(
-              onLongPress: onLongPressReport,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                decoration: BoxDecoration(
-                  // My bubble is the accent colour, the friend's is the card
-                  // colour with a hairline edge.
-                  gradient: isUser
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [p.coralDeep, p.coralDeep],
-                        )
-                      : null,
-                  color: isUser ? null : p.card,
-                  borderRadius: bubbleRadius,
-                  border: isUser ? null : Border.all(color: p.cardEdge),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+            child: _withActions(
+              GestureDetector(
+                onLongPress: onLongPressReport,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  decoration: BoxDecoration(
+                    // My bubble is the accent colour, the friend's is the card
+                    // colour with a hairline edge.
+                    gradient: isUser
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [p.coralDeep, p.coralDeep],
+                          )
+                        : null,
+                    color: isUser ? null : p.card,
+                    borderRadius: bubbleRadius,
+                    border: isUser ? null : Border.all(color: p.cardEdge),
                   ),
-                  child: Text(
-                    message.content,
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      height: 1.5,
-                      color: isUser ? userTextColor : botTextColor,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      message.content,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        height: 1.5,
+                        color: isUser ? userTextColor : botTextColor,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          if (!isUser && (onExplanationTap != null || onListen != null)) ...[
-            const SizedBox(width: 2),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (onListen != null) _ListenButton(onTap: onListen!),
-                if (onExplanationTap != null)
-                  _NoteButton(onTap: onExplanationTap!),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -255,7 +275,7 @@ class _NoteButton extends StatelessWidget {
   }
 }
 
-/// Small round icon button beside a bubble, padded to a 44 by 44 hit area.
+/// A quiet icon under a bubble, padded to a 44 by 44 hit area.
 /// The label shows as a tooltip on long press and is read by screen readers.
 class _BubblePill extends StatelessWidget {
   const _BubblePill({
@@ -291,16 +311,7 @@ class _BubblePill extends StatelessWidget {
             child: Center(
               widthFactor: 1,
               heightFactor: 1,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: p.card,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: p.cardEdge, width: 1.5),
-                ),
-                child: Icon(icon, size: 17, color: p.coralDeep),
-              ),
+              child: Icon(icon, size: 19, color: p.inkSoft),
             ),
           ),
         ),
