@@ -44,7 +44,19 @@ class StartupFailureApp extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('🩹', style: TextStyle(fontSize: 52)),
+                Container(
+                  width: 88,
+                  height: 88,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF1E9FD),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.refresh_rounded,
+                    size: 40,
+                    color: Color(0xFF7A3FE0),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 Text(
                   tr('startupFailedTitle'),

@@ -85,7 +85,7 @@ class ChatBubble extends StatelessWidget {
                       ? LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [p.coral, p.coralDeep],
+                          colors: [p.coralDeep, p.coralDeep],
                         )
                       : null,
                   color: isUser ? null : p.card,

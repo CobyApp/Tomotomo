@@ -160,7 +160,7 @@ class _ChatListState extends State<ChatList> {
               borderRadius: BorderRadius.circular(PaperRadii.card),
               boxShadow: paperCardShadow(context),
             ),
-            child: _TypingDots(color: p.coral),
+            child: _TypingDots(color: p.coralDeep),
           ),
         ],
       ),

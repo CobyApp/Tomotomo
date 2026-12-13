@@ -381,11 +381,11 @@ class _AdRewardCard extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: p.coral.withValues(alpha: 0.12),
+                  color: p.coralDeep.withValues(alpha: 0.12),
                 ),
                 child: Icon(
                   Icons.play_circle_fill_rounded,
-                  color: p.coral,
+                  color: p.coralDeep,
                   size: 26,
                 ),
               ),

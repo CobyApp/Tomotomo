@@ -26,44 +26,6 @@ import '../locale/l10n_context.dart';
 import '../locale/locale_notifier.dart';
 import '../points/points_topup_prompt.dart';
 
-/// Single local user id (no auth).
-/// Quiet paper-card field decoration shared by every text input on this form.
-InputDecoration _paperFieldDecoration(
-  BuildContext context, {
-  String? labelText,
-  String? hintText,
-  Widget? prefixIcon,
-  bool alignLabelWithHint = false,
-}) {
-  final p = context.paper;
-  final radius = BorderRadius.circular(PaperRadii.button);
-  return InputDecoration(
-    labelText: labelText,
-    hintText: hintText,
-    prefixIcon: prefixIcon,
-    alignLabelWithHint: alignLabelWithHint,
-    filled: true,
-    fillColor: p.card,
-    // Empty-field labels in the soft colour: in bold ink they read as typed
-    // values.
-    labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
-    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
-    hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.55)),
-    border: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.cardEdge),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.cardEdge),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: p.coralDeep, width: 2),
-    ),
-  );
-}
-
 /// True if [value] looks like a remote http(s) URL rather than a local file path.
 bool _isNetworkImagePath(String value) {
   final v = value.trim();
@@ -521,22 +483,35 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     );
   }
 
-  // ── PHASE 1: X import (default entry for a new friend) ────────
+  // ── PHASE 1: how to make the friend ───────────────────────────
+  // Making one by hand is the main path (free of the import's network call and
+  // extra points), so it leads; importing from X is the second option.
   Widget _buildXImport(BuildContext context) {
     final p = context.paper;
+    void goManual() => setState(() {
+      _error = null;
+      _phase = _CreatePhase.manual;
+    });
     return ListView(
       padding: _pagePadding,
       children: [
         if (_error != null) _errorBanner(context),
         Text(
-          context.tr('characterImportFromXLead'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          context.tr('createChooseTitle'),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
             color: p.ink,
             fontWeight: FontWeight.w700,
-            height: 1.4,
+            height: 1.35,
           ),
         ),
         const SizedBox(height: 16),
+        _ChoiceCard(
+          icon: Icons.edit_rounded,
+          title: context.tr('createManualTitle'),
+          body: context.tr('createManualBody'),
+          onTap: _importUrlBusy ? null : goManual,
+        ),
+        const SizedBox(height: 14),
         _SectionCard(
           icon: Icons.link_rounded,
           title: context.tr('characterImportFromXTitle'),
@@ -544,19 +519,19 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                context.tr('characterImportFromXLegal'),
+                context.tr('characterImportFromXLead'),
                 style: Theme.of(
                   context,
-                ).textTheme.bodySmall?.copyWith(color: p.inkSoft, height: 1.35),
+                ).textTheme.bodyMedium?.copyWith(color: p.ink, height: 1.45),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _xUrlController,
                 enabled: !_importUrlBusy,
-                decoration: _paperFieldDecoration(
+                decoration: paperInputDecoration(
                   context,
-                  labelText: context.tr('characterImportFromXHint'),
-                  prefixIcon: Icon(Icons.tag_rounded, color: p.coral),
+                  hintText: context.tr('characterImportFromXHint'),
+                  prefixIcon: Icon(Icons.alternate_email_rounded, color: p.coralDeep),
                 ),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
@@ -573,30 +548,14 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                 busy: _importUrlBusy,
                 costPoints: 10,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        // De-emphasized secondary path: type everything by hand.
-        Center(
-          child: TextButton(
-            onPressed: _importUrlBusy
-                ? null
-                : () => setState(() {
-                    _error = null;
-                    _phase = _CreatePhase.manual;
-                  }),
-            style: TextButton.styleFrom(foregroundColor: p.inkSoft),
-            child: Text(
-              context.tr('createManualLink'),
-              style: TextStyle(
-                color: p.inkSoft,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationColor: p.inkSoft,
+              const SizedBox(height: 10),
+              Text(
+                context.tr('characterImportFromXLegal'),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: p.inkSoft, height: 1.4),
               ),
-            ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -699,7 +658,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       ('business', 'levelBusiness'),
     ];
     return _SectionCard(
-      icon: Icons.school_outlined,
+      icon: Icons.school_rounded,
       title: context.tr('levelSectionTitle'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -780,11 +739,11 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
               children: [
                 TextFormField(
                   controller: _nameController,
-                  decoration: _paperFieldDecoration(
+                  decoration: paperInputDecoration(
                     context,
                     labelText: context.tr('name'),
                     hintText: context.tr('characterNameHint'),
-                    prefixIcon: Icon(Icons.badge_outlined, color: p.coral),
+                    prefixIcon: Icon(Icons.badge_rounded, color: p.coralDeep),
                   ),
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
@@ -795,13 +754,13 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _taglineController,
-                  decoration: _paperFieldDecoration(
+                  decoration: paperInputDecoration(
                     context,
                     labelText: context.tr('characterTaglineLabel'),
                     hintText: context.tr('characterTaglineHint'),
                     prefixIcon: Icon(
                       Icons.format_quote_rounded,
-                      color: p.coral,
+                      color: p.coralDeep,
                     ),
                   ),
                   maxLength: kTaglineMaxChars,
@@ -826,14 +785,14 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _memoController,
-                  decoration: _paperFieldDecoration(
+                  decoration: paperInputDecoration(
                     context,
                     labelText: context.tr('characterMemo'),
                     hintText: context.tr('characterMemoHint'),
                     alignLabelWithHint: true,
                     prefixIcon: Padding(
                       padding: const EdgeInsets.only(bottom: 56),
-                      child: Icon(Icons.notes_rounded, color: p.coral),
+                      child: Icon(Icons.notes_rounded, color: p.coralDeep),
                     ),
                   ),
                   maxLines: 4,
@@ -963,6 +922,78 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
 // ── Section card ────────────────────────────────────────────────
 /// A selectable pill for the speaking-level choice (coral when selected).
 
+/// A big tappable option: icon, title, one line of explanation, chevron.
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    final on = paperOnAccent(context);
+    // Solid accent, like the word book's study card: the main way to go on.
+    return Material(
+      color: p.coralDeep,
+      borderRadius: BorderRadius.circular(PaperRadii.card),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: on.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 22, color: on),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: on,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      body,
+                      style: TextStyle(
+                        color: on.withValues(alpha: 0.85),
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_rounded, color: on),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SectionCard extends StatelessWidget {
   const _SectionCard({
     required this.icon,
@@ -984,7 +1015,7 @@ class _SectionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 22, color: p.coral),
+              Icon(icon, size: 22, color: p.coralDeep),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

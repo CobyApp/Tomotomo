@@ -46,7 +46,7 @@ class PaperErrorBody extends StatelessWidget {
               child: Icon(
                 Icons.error_outline_rounded,
                 size: 34,
-                color: p.coral,
+                color: p.coralDeep,
               ),
             ),
             const SizedBox(height: 18),
