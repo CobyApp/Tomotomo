@@ -86,9 +86,10 @@ Future<void> showChatExpressionSheet(
                       ),
                     ),
                     const SizedBox(width: 12),
-                    PaperRoundButton(
-                      icon: Icons.close_rounded,
-                      size: 40,
+                    // A quiet close, like the other sheets; the accent is
+                    // kept for actions.
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: p.inkSoft),
                       tooltip: sheetContext.tr('close'),
                       onPressed: () => Navigator.of(sheetContext).pop(),
                     ),

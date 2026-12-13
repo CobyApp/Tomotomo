@@ -1,23 +1,28 @@
 :root {
-  --bg: #f7ecff;
+  /* Same palette as the app's soft-minimal theme (paper_tokens.dart). */
+  --bg: #faf8fc;
   --card: #ffffff;
-  --ink: #3a1d5c;
-  --ink-soft: #7a5a93;
-  --accent: #ff4fd8;
-  --accent-deep: #9b4dff;
-  --edge: #e7d8f7;
+  --ink: #1f1a2e;
+  --ink-soft: #6b6478;
+  --accent: #7a3fe0;
+  --accent-deep: #7a3fe0;
+  --on-accent: #ffffff;
+  --edge: #eee9f4;
+  --shadow: 0 2px 12px rgba(40, 20, 60, 0.06);
   --radius: 18px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #241633;
-    --card: #31234a;
-    --ink: #f7ecff;
-    --ink-soft: #c7a9e0;
-    --accent: #ff6fe0;
-    --accent-deep: #b477ff;
-    --edge: #3d2b5c;
+    --bg: #16121d;
+    --card: #221c2b;
+    --ink: #f3eff8;
+    --ink-soft: #b3abbf;
+    --accent: #b794f6;
+    --accent-deep: #b794f6;
+    --on-accent: #16121d;
+    --edge: #332b3f;
+    --shadow: none;
   }
 }
 
@@ -64,31 +69,28 @@ header.top {
 }
 
 .brand .logo {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 18px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-deep));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: 0.5px;
+  color: var(--accent);
+  letter-spacing: 0.2px;
 }
 
 .langbar { display: flex; gap: 6px; }
 
 .langbtn {
-  border: 1.5px solid var(--edge);
+  border: 1px solid var(--edge);
   background: var(--card);
   color: var(--ink-soft);
   border-radius: 999px;
   padding: 5px 12px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .langbtn[aria-current="true"] {
-  color: #fff;
-  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+  color: var(--on-accent);
+  background: var(--accent);
   border-color: transparent;
 }
 
@@ -119,7 +121,8 @@ li { margin: 4px 0; }
 
 .card {
   background: var(--card);
-  border: 1.5px solid var(--edge);
+  border: none;
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   padding: 14px 18px;
   margin: 14px 0;
@@ -135,7 +138,8 @@ li { margin: 4px 0; }
 .doclinks a {
   display: block;
   background: var(--card);
-  border: 1.5px solid var(--edge);
+  border: none;
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   padding: 16px 18px;
   text-decoration: none;
