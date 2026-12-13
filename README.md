@@ -110,7 +110,7 @@ flutter build ipa --release         # iOS
 
 ## 버전 정보
 
-- 현재 버전: 2.0.0
+- 현재 버전: 3.0.0
 
 ## 라이선스
 
