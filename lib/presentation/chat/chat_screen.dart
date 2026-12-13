@@ -286,6 +286,7 @@ class _ChatScreenContent extends StatelessWidget {
           centerTitle: false,
           foregroundColor: p.ink,
           leading: IconButton(
+            tooltip: context.tr('back'),
             icon: Icon(
               Icons.arrow_back_ios_new_rounded,
               color: p.ink,

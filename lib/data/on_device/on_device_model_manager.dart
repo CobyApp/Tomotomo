@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:background_downloader/background_downloader.dart'
-    show FileDownloader, PermissionType;
 import 'package:flutter/foundation.dart';
 
 import '../../core/di/injection.dart';
@@ -86,10 +84,10 @@ class OnDeviceModelManager extends ChangeNotifier {
     if (_installInFlight) return;
     _installInFlight = true;
     unawaited(_setInstallDesired(true));
-    // First meaningful moment for the notification permission: the user just
-    // started a multi-minute download, so "may we notify you about progress /
-    // completion?" now has context (never asked at cold start).
-    unawaited(_requestNotificationPermission());
+    // The notification permission is asked by the UI (startModelDownload, or
+    // onboarding past the slide that promises a "done" notification), not
+    // here: onboarding auto-starts this on its first screen, where an OS
+    // prompt arrives with no context.
     _setSnapshot(
       const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.downloading),
     );
@@ -190,13 +188,6 @@ class OnDeviceModelManager extends ChangeNotifier {
         _setError(error);
       }
     }
-  }
-
-  /// Best-effort OS notification permission (download progress + "ready").
-  Future<void> _requestNotificationPermission() async {
-    try {
-      await FileDownloader().permissions.request(PermissionType.notifications);
-    } catch (_) {}
   }
 
   Future<void> _notifyReady() async {

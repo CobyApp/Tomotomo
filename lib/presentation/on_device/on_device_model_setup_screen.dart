@@ -1,10 +1,7 @@
-import 'package:background_downloader/background_downloader.dart'
-    show FileDownloader, PermissionType;
 import 'package:flutter/material.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/notifications/download_notifications.dart';
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_dialog.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
@@ -14,7 +11,7 @@ import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
-import '../locale/locale_notifier.dart';
+import 'start_model_download.dart';
 
 class OnDeviceModelSetupScreen extends StatelessWidget {
   const OnDeviceModelSetupScreen({super.key, this.requiredSetup = false});
@@ -72,7 +69,7 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
             PaperButton(
               icon: Icons.download_rounded,
               label: context.tr('onDeviceModelDownload'),
-              onPressed: () => _startInstall(context, manager),
+              onPressed: () => startModelDownload(context, manager),
             ),
           if (snapshot.phase == OnDeviceModelPhase.downloading)
             SizedBox(
@@ -141,32 +138,6 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
     );
   }
 
-  /// Configures a system notification (with a live progress bar on Android) for
-  /// the flutter_gemma download group so progress is visible even when the app
-  /// is backgrounded/closed, then starts the install.
-  Future<void> _startInstall(
-    BuildContext context,
-    OnDeviceModelManager manager,
-  ) async {
-    // Read the language before any await (no context across async gaps).
-    final language = context.read<LocaleNotifier>().languageCode;
-    try {
-      await FileDownloader().permissions.request(PermissionType.notifications);
-      // Shared with startup and with every language change, so this screen and
-      // the auto-start from onboarding can never word the notification
-      // differently — they used to disagree about what "complete" means.
-      await configureDownloadNotifications(language);
-    } catch (_) {
-      // Notifications are best-effort; the download still proceeds without them.
-    }
-    // After a failure, wipe the previous attempt so the retry starts clean.
-    if (manager.snapshot.phase == OnDeviceModelPhase.error) {
-      await manager.retryInstall();
-    } else {
-      await manager.install();
-    }
-  }
-
   Future<void> _confirmDelete(
     BuildContext context,
     OnDeviceModelManager manager,
@@ -194,9 +165,7 @@ class _ModelStatus extends StatelessWidget {
     if (snapshot.phase == OnDeviceModelPhase.checking) {
       return _StatusCard(
         icon: Icons.search_rounded,
-        child: Center(
-          child: PaperLoading(size: 9),
-        ),
+        child: Center(child: PaperLoading(size: 9)),
       );
     }
     if (snapshot.phase == OnDeviceModelPhase.downloading) {

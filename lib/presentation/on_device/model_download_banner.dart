@@ -11,6 +11,7 @@ import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
 import 'model_download_labels.dart';
 import 'on_device_model_setup_screen.dart';
+import 'start_model_download.dart';
 
 /// Compact, tappable model-download progress pill shown app-wide (e.g. above the
 /// bottom nav) so download progress is visible from the main screen, not only
@@ -25,10 +26,13 @@ class ModelDownloadBanner extends StatelessWidget {
         final phase = manager.snapshot.phase;
         // Stay visible on failure: silently disappearing left the user with no
         // idea what happened and no way to start the download again.
+        // Also while it isn't installed at all (skipped on mobile data,
+        // cancelled): nothing works without it, so keep one quiet way back.
         final visible =
             phase == OnDeviceModelPhase.downloading ||
             phase == OnDeviceModelPhase.finalizing ||
-            phase == OnDeviceModelPhase.error;
+            phase == OnDeviceModelPhase.error ||
+            phase == OnDeviceModelPhase.notInstalled;
         if (!visible) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -55,10 +59,19 @@ class ModelDownloadBanner extends StatelessWidget {
 /// what is happening, real megabytes, and a thin progress bar, so a 2.6 GB
 /// download never looks frozen behind a percentage.
 class ModelDownloadPill extends StatelessWidget {
-  const ModelDownloadPill({super.key, required this.manager, this.onTap});
+  const ModelDownloadPill({
+    super.key,
+    required this.manager,
+    this.onTap,
+    this.waitingForWifi = false,
+  });
 
   final OnDeviceModelManager manager;
   final VoidCallback? onTap;
+
+  /// Onboarding held the download back because the phone is on mobile data;
+  /// it starts by itself once Wi-Fi is back, or now if the user says so.
+  final bool waitingForWifi;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +84,8 @@ class ModelDownloadPill extends StatelessWidget {
     final ready = phase == OnDeviceModelPhase.ready;
     final downloading = phase == OnDeviceModelPhase.downloading;
     final finalizing = phase == OnDeviceModelPhase.finalizing;
+    final idle = phase == OnDeviceModelPhase.notInstalled;
+    final waiting = idle && waitingForWifi;
 
     final String title;
     final String? subtitle;
@@ -86,6 +101,12 @@ class ModelDownloadPill extends StatelessWidget {
     } else if (finalizing) {
       title = context.tr('onDeviceModelFinalizing');
       subtitle = null;
+    } else if (waiting) {
+      title = context.tr('modelDlWaitingWifi');
+      subtitle = context.tr('modelDlWaitingWifiHint');
+    } else if (idle) {
+      title = context.tr('modelDlNotInstalledShort');
+      subtitle = context.tr('modelDlNotInstalledHint');
     } else {
       title = context.tr('modelDlStarting');
       subtitle = null;
@@ -100,6 +121,10 @@ class ModelDownloadPill extends StatelessWidget {
         size: 20,
         color: Theme.of(context).colorScheme.error,
       );
+    } else if (waiting) {
+      lead = Icon(Icons.wifi_rounded, size: 20, color: p.coralDeep);
+    } else if (idle) {
+      lead = Icon(Icons.download_rounded, size: 20, color: p.coralDeep);
     } else {
       // Intrinsic width of PaperLoading(size: s) is 4.2*s, so 5 fits 22px.
       lead = const SizedBox(
@@ -110,9 +135,10 @@ class ModelDownloadPill extends StatelessWidget {
     }
 
     Widget? trailing;
-    if (failed) {
+    if (failed || idle) {
       trailing = TextButton(
-        onPressed: () => manager.retryInstall(),
+        // Same path as every other download button: asks on mobile data.
+        onPressed: () => startModelDownload(context, manager),
         style: TextButton.styleFrom(
           foregroundColor: p.coralDeep,
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -125,7 +151,15 @@ class ModelDownloadPill extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        child: Text(context.tr('retry')),
+        child: Text(
+          context.tr(
+            failed
+                ? 'retry'
+                : waiting
+                ? 'modelDlStartNow'
+                : 'modelDlStartShort',
+          ),
+        ),
       );
     } else if (downloading) {
       trailing = Text(
@@ -192,7 +226,10 @@ class ModelDownloadPill extends StatelessWidget {
               ),
               if (downloading || finalizing) ...[
                 const SizedBox(height: 8),
-                PaperProgressBar(value: finalizing ? null : progress, height: 4),
+                PaperProgressBar(
+                  value: finalizing ? null : progress,
+                  height: 4,
+                ),
               ],
             ],
           ),

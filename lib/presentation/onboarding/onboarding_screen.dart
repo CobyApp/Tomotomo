@@ -23,7 +23,10 @@ import '../../domain/repositories/character_record_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../locale/friend_language_notifier.dart';
 import '../locale/l10n_context.dart';
+import '../../core/network/network_kind.dart';
+import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../on_device/model_download_banner.dart';
+import '../on_device/start_model_download.dart';
 import '../locale/locale_notifier.dart';
 import 'onboarding_notifier.dart';
 
@@ -65,6 +68,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Suppresses [_userEditedFriendForm] while the prefill writes the fields.
   bool _applyingPrefill = false;
   bool _pickingAvatar = false;
+
+  /// On mobile data the chat-engine download waits for Wi-Fi instead of
+  /// starting on its own (it is ~2.6 GB).
+  bool _waitingForWifi = false;
+  StreamSubscription<bool>? _wifiSub;
+
+  /// Notification permission is asked once, when the user moves past the
+  /// slide that says "we'll let you know when it's done", not on first paint.
+  bool _askedNotifications = false;
 
   static const _introCount = 3;
   // intro slides + profile (your name) + language pick + first-friend page.
@@ -112,6 +124,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
+    _wifiSub?.cancel();
     _pageController.dispose();
     _nameController.dispose();
     _taglineController.dispose();
@@ -141,13 +154,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // 2) Start the model download in the background while the user onboards.
     if (!mounted) return;
     final manager = context.read<OnDeviceModelManager>();
-    if (!manager.isReady) unawaited(manager.install());
+    if (manager.isReady) return;
+    if (await NetworkKind.isOnMobileData()) {
+      if (!mounted) return;
+      setState(() => _waitingForWifi = true);
+      _wifiSub = NetworkKind.unmeteredChanges().listen((unmetered) {
+        if (!unmetered || !mounted) return;
+        _stopWaitingForWifi();
+        if (manager.snapshot.phase == OnDeviceModelPhase.notInstalled) {
+          unawaited(manager.install());
+        }
+      });
+      return;
+    }
+    unawaited(manager.install());
+  }
+
+  void _stopWaitingForWifi() {
+    _wifiSub?.cancel();
+    _wifiSub = null;
+    if (mounted && _waitingForWifi) setState(() => _waitingForWifi = false);
+  }
+
+  void _maybeAskNotifications() {
+    if (_askedNotifications) return;
+    _askedNotifications = true;
+    // Nothing to announce if the engine is already here.
+    if (context.read<OnDeviceModelManager>().isReady) return;
+    unawaited(
+      prepareDownloadNotifications(context.read<LocaleNotifier>().languageCode),
+    );
   }
 
   void _next() {
     // Close the keyboard before paging: the name step's keyboard otherwise
     // stays up and covers the language cards on the next page.
     FocusScope.of(context).unfocus();
+    // Leaving the privacy slide, which promises a "done" notification.
+    if (_page == _introCount - 1) _maybeAskNotifications();
     if (_onLastPage) {
       unawaited(_finish());
       return;
@@ -384,7 +428,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
-            const _DownloadStatus(),
+            _DownloadStatus(
+              waitingForWifi: _waitingForWifi,
+              onStarted: _stopWaitingForWifi,
+            ),
             _Dots(
               count: _pageCount,
               index: _page,
@@ -437,20 +484,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 /// The model download, shown under every onboarding page so the user can see
 /// it running while they set up; the same card the main screen uses.
 class _DownloadStatus extends StatelessWidget {
-  const _DownloadStatus();
+  const _DownloadStatus({
+    required this.waitingForWifi,
+    required this.onStarted,
+  });
+
+  final bool waitingForWifi;
+  final VoidCallback onStarted;
 
   @override
   Widget build(BuildContext context) {
     return Consumer<OnDeviceModelManager>(
-      builder: (context, manager, _) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageH,
-          2,
-          AppSpacing.pageH,
-          8,
-        ),
-        child: ModelDownloadPill(manager: manager),
-      ),
+      builder: (context, manager, _) {
+        // Once a download is under way, the Wi-Fi wait is over.
+        if (waitingForWifi &&
+            manager.snapshot.phase != OnDeviceModelPhase.notInstalled) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => onStarted());
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageH,
+            2,
+            AppSpacing.pageH,
+            8,
+          ),
+          child: ModelDownloadPill(
+            manager: manager,
+            waitingForWifi: waitingForWifi,
+          ),
+        );
+      },
     );
   }
 }
