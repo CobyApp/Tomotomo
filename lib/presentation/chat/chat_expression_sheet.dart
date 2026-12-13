@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/learning/furigana.dart';
+import 'widgets/ruby_word.dart';
 import '../../core/learning/speaker.dart';
 import '../../core/locale/languages.dart';
 
@@ -197,12 +198,11 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
               WidgetSpan(
                 alignment: PlaceholderAlignment.baseline,
                 baseline: TextBaseline.alphabetic,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(run.ruby!, style: rubyStyle),
-                    Text(run.text, style: style.copyWith(height: 1.2)),
-                  ],
+                child: RubyWord(
+                  text: run.text,
+                  ruby: run.ruby!,
+                  style: style.copyWith(height: 1.2),
+                  rubyStyle: rubyStyle,
                 ),
               ),
         ],
