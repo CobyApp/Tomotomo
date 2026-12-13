@@ -166,15 +166,8 @@ class CharactersTabState extends State<CharactersTab>
     return PaperScaffold(
       title: context.tr('tabCharacters'),
       showBackground: false,
-      actions: (_loading || _error != null)
-          ? null
-          : [
-              PaperRoundButton(
-                icon: Icons.add_rounded,
-                onPressed: _openCreateCharacter,
-                tooltip: context.tr('friendsNew'),
-              ),
-            ],
+      // One way to add a friend: the labelled card at the end of the list
+      // (a top-right ＋ said the same thing twice).
       body: _loading
           ? const PaperLoadingBody()
           : _error != null
