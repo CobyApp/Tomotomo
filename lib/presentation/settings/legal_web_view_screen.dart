@@ -30,7 +30,8 @@ String _legalDocFile(LegalDoc doc) {
 }
 
 /// Full-screen WebView that shows a legal document in the app's current
-/// language (the page reads the `?lang=` query param).
+/// language (the page reads the `?lang=` query param), without the site's
+/// own header (`embed=1`).
 class LegalWebViewScreen extends StatefulWidget {
   const LegalWebViewScreen({
     super.key,
@@ -55,7 +56,11 @@ class _LegalWebViewScreenState extends State<LegalWebViewScreen> {
   void initState() {
     super.initState();
     final lang = context.read<LocaleNotifier>().languageCode;
-    _url = Uri.parse('$_legalBaseUrl/${_legalDocFile(widget.doc)}?lang=$lang');
+    // embed=1: the page hides its own header, language buttons and title,
+    // since the app bar shows the title and the language follows the app.
+    _url = Uri.parse(
+      '$_legalBaseUrl/${_legalDocFile(widget.doc)}?lang=$lang&embed=1',
+    );
     // Guard controller creation: if the platform WebView is unavailable we
     // still show the screen with a "open in browser" fallback instead of a
     // failed navigation.

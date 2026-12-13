@@ -1,6 +1,7 @@
 // Language switcher for the Tomotomo legal pages.
 // Language priority: ?lang= query param → browser language → Korean.
-// The app opens these pages with ?lang=<app locale> so the doc matches the UI.
+// The app opens these pages with ?lang=<app locale>&embed=1 so the doc
+// matches the UI and shows no site chrome.
 (function () {
   var supported = ['ko', 'ja', 'en', 'zh'];
 
@@ -24,6 +25,12 @@
         btns[j].getAttribute('data-set') === lang ? 'true' : 'false'
       );
     }
+  }
+
+  // Opened from the app (?embed=1): the app already shows the title and picks
+  // the language, so drop the site header, language buttons and page title.
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.documentElement.classList.add('embed');
   }
 
   document.addEventListener('DOMContentLoaded', function () {
