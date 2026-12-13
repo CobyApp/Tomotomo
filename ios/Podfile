@@ -40,6 +40,10 @@ post_install do |installer|
     target.build_configurations.each do |config|
       # Same as Runner xcconfig: avoid "resource fork / detritus not allowed" on device builds.
       config.build_settings['OTHER_CODE_SIGN_FLAGS'] = '--strip-disallowed-xattrs'
+      # Xcode 27 rejects pods targeting below iOS 15; align them with the app's minimum.
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 16.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+      end
     end
   end
 end
