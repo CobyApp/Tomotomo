@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/ui/app_tokens.dart';
 import '../../../core/ui/paper/paper_theme.dart';
+import '../../../core/ui/paper/friend_avatar.dart';
 import '../../../core/ui/paper/paper_tokens.dart';
 import '../../../core/ui/paper/paper_loading.dart';
 import '../../../core/ui/paper/paper_widgets.dart';
@@ -899,12 +900,20 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                           child: PaperLoading(size: 9),
                         )
                       : (_avatarUrl == null || _avatarUrl!.isEmpty)
-                      ? Center(
-                          child: Icon(
-                            Icons.person_rounded,
-                            size: 52,
-                            color: p.coralDeep,
-                          ),
+                      // Once there is a name, preview the initial avatar the
+                      // friend list will show.
+                      ? ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _nameController,
+                          builder: (context, value, _) =>
+                              value.text.trim().isEmpty
+                              ? Center(
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    size: 52,
+                                    color: p.coralDeep,
+                                  ),
+                                )
+                              : FriendAvatar(name: value.text, size: 110),
                         )
                       : null,
                 ),

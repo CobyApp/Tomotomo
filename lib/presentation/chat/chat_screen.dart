@@ -8,6 +8,7 @@ import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/friend_avatar.dart';
 import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_dialog.dart';
+import '../../core/ui/paper/paper_bottom_sheet.dart';
 import '../../domain/entities/character.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
@@ -229,76 +230,30 @@ class _ChatScreenContent extends StatelessWidget {
 
   /// Chat options as a reliable bottom sheet (background / report / leave).
   Future<void> _showChatOptions(BuildContext context) async {
-    final p = context.paper;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (sheetCtx) {
-        Widget option(IconData icon, String label, String value, {Color? tint}) {
-          final c = tint ?? p.ink;
-          return InkWell(
-            onTap: () => Navigator.of(sheetCtx).pop(value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Row(
-                children: [
-                  Icon(icon, size: 22, color: c),
-                  const SizedBox(width: 14),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: c,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return SafeArea(
-          top: false,
-          child: Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            decoration: BoxDecoration(
-              color: p.card,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: p.cardEdge, width: 1.5),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 8),
-                option(
-                  Icons.wallpaper_rounded,
-                  sheetCtx.tr('chatMenuBackground'),
-                  'background',
-                ),
-                Divider(height: 1, color: p.cardEdge),
-                option(
-                  Icons.flag_outlined,
-                  sheetCtx.tr('chatMenuReport'),
-                  'report',
-                ),
-                Divider(height: 1, color: p.cardEdge),
-                option(
-                  // Not a logout arrow: this deletes the conversation.
-                  Icons.delete_outline_rounded,
-                  sheetCtx.tr('chatMenuLeave'),
-                  'leave',
-                  tint: Theme.of(sheetCtx).colorScheme.error,
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
+    final action = await showPaperSheet<String>(
+      context,
+      builder: (sheetCtx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PaperSheetAction(
+            icon: Icons.wallpaper_rounded,
+            label: sheetCtx.tr('chatMenuBackground'),
+            onTap: () => Navigator.of(sheetCtx).pop('background'),
           ),
-        );
-      },
+          PaperSheetAction(
+            icon: Icons.flag_outlined,
+            label: sheetCtx.tr('chatMenuReport'),
+            onTap: () => Navigator.of(sheetCtx).pop('report'),
+          ),
+          PaperSheetAction(
+            // Not a logout arrow: this deletes the conversation.
+            icon: Icons.delete_outline_rounded,
+            label: sheetCtx.tr('chatMenuLeave'),
+            destructive: true,
+            onTap: () => Navigator.of(sheetCtx).pop('leave'),
+          ),
+        ],
+      ),
     );
     if (action == null || !context.mounted) return;
     switch (action) {

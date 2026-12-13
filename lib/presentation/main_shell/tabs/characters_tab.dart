@@ -333,30 +333,22 @@ class CharactersTabState extends State<CharactersTab>
   Future<void> _showFriendActions(CharacterRecord r) async {
     final choice = await showPaperSheet<String>(
       context,
-      builder: (sheetContext) {
-        final p = sheetContext.paper;
-        final error = Theme.of(sheetContext).colorScheme.error;
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(Icons.edit_outlined, color: p.ink),
-                title: Text(sheetContext.tr('charactersEdit')),
-                onTap: () => Navigator.pop(sheetContext, 'edit'),
-              ),
-              ListTile(
-                leading: Icon(Icons.delete_outline_rounded, color: error),
-                title: Text(
-                  sheetContext.tr('charactersDelete'),
-                  style: TextStyle(color: error),
-                ),
-                onTap: () => Navigator.pop(sheetContext, 'delete'),
-              ),
-            ],
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PaperSheetAction(
+            icon: Icons.edit_outlined,
+            label: sheetContext.tr('charactersEdit'),
+            onTap: () => Navigator.pop(sheetContext, 'edit'),
           ),
-        );
-      },
+          PaperSheetAction(
+            icon: Icons.delete_outline_rounded,
+            label: sheetContext.tr('charactersDelete'),
+            destructive: true,
+            onTap: () => Navigator.pop(sheetContext, 'delete'),
+          ),
+        ],
+      ),
     );
     if (!mounted) return;
     if (choice == 'edit') {
