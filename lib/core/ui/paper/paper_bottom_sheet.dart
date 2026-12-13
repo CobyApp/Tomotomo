@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../presentation/locale/l10n_context.dart';
 import 'paper_tokens.dart';
 
-/// Shows a rounded sticker-style modal bottom sheet with a gradient grab
+/// Shows a rounded modal bottom sheet with a grab
 /// handle and an explicit close button. Capped to 90% height, dismissible by
 /// drag, close button, or tapping the scrim — so it's always easy to get out.
 Future<T?> showPaperSheet<T>(
@@ -15,7 +15,7 @@ Future<T?> showPaperSheet<T>(
     isDismissible: true,
     enableDrag: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.55),
+    barrierColor: Colors.black.withValues(alpha: 0.4),
     builder: (sheetContext) {
       final p = sheetContext.paper;
       final maxH = MediaQuery.of(sheetContext).size.height * 0.9;
@@ -31,12 +31,8 @@ Future<T?> showPaperSheet<T>(
             decoration: BoxDecoration(
               color: p.card,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
+                top: Radius.circular(24),
               ),
-              border: Border.all(color: p.ink, width: 2.5),
-              boxShadow: [
-                BoxShadow(color: p.hardShadow, offset: const Offset(0, -3)),
-              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -53,9 +49,7 @@ Future<T?> showPaperSheet<T>(
                         height: 5,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(3),
-                          gradient: LinearGradient(
-                            colors: [p.coral, p.stampBlue],
-                          ),
+                          color: p.cardEdge,
                         ),
                       ),
                       Align(

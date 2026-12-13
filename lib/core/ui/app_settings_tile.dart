@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_tokens.dart';
 import 'paper/paper_tokens.dart';
+import 'paper/paper_widgets.dart';
 
 /// Group of settings rows inside one paper card.
 class AppSettingsPanel extends StatelessWidget {
@@ -21,11 +22,9 @@ class AppSettingsPanel extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(PaperRadii.card),
         color: p.card,
-        border: Border.all(color: p.cardEdge, width: 2.5),
-        boxShadow: [
-          BoxShadow(color: p.hardShadow, offset: const Offset(4, 4)),
-        ],
+        boxShadow: paperCardShadow(context),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(children: _divided(context, children)),
     );
   }
@@ -76,7 +75,7 @@ class AppSettingsNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    final ic = iconColor ?? p.coral;
+    final ic = iconColor ?? p.coralDeep;
     final tc = titleColor ?? p.ink;
 
     return ListTile(
@@ -85,13 +84,13 @@ class AppSettingsNavTile extends StatelessWidget {
       leading: icon == null
           ? null
           : Container(
-              width: 42,
-              height: 42,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: ic.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(13),
+                color: ic.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: ic, size: 22),
+              child: Icon(icon, color: ic, size: 20),
             ),
       title: Text(
         title,

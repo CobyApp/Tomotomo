@@ -1,3 +1,4 @@
+import '../../core/learning/correction_filter.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -189,6 +190,11 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
     }
     // Keep the bundled study-sheet fields so the expression sheet opens
     // instantly without a second model call.
+    final keepCorrection = correctionIsUseful(
+      userMessage: userMessage,
+      correction: parsed.correction,
+      friendLanguage: character.friendLanguage,
+    );
     return ChatMessage(
       content: parsed.content,
       role: parsed.role,
@@ -196,6 +202,8 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
       explanation: parsed.explanation,
       lineTranslation: parsed.lineTranslation,
       vocabulary: parsed.vocabulary,
+      correction: keepCorrection ? parsed.correction!.trim() : null,
+      correctionNote: keepCorrection ? parsed.correctionNote?.trim() : null,
     );
   }
 
@@ -243,6 +251,10 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
           ? fixed.lineTranslation
           : original.lineTranslation,
       vocabulary: fixedVocabUsable ? fixedVocab : original.vocabulary,
+      // The repair pass annotates the reply only; the correction is the
+      // original generation's.
+      correction: original.correction,
+      correctionNote: original.correctionNote,
     );
   }
 

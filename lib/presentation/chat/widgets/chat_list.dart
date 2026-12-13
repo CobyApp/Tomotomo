@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/ui/paper/paper_theme.dart';
+import '../../../core/learning/speaker.dart';
+import '../../../core/learning/starter_phrases.dart';
 import '../../../../core/ui/paper/paper_tokens.dart';
+import '../../../../core/ui/paper/friend_avatar.dart';
 import '../../../../core/ui/paper/paper_widgets.dart';
 import '../../../../domain/entities/character.dart';
 import '../../../../domain/entities/chat_message.dart' show ChatMessage;
@@ -19,6 +21,10 @@ class ChatList extends StatefulWidget {
   final ScrollController scrollController;
   final String? chatRoomId;
 
+  /// Puts a suggested first sentence into the composer. When null, the empty
+  /// room shows no suggestions.
+  final ValueChanged<String>? onStarterSelected;
+
   const ChatList({
     super.key,
     required this.messages,
@@ -26,6 +32,7 @@ class ChatList extends StatefulWidget {
     required this.isGenerating,
     required this.scrollController,
     this.chatRoomId,
+    this.onStarterSelected,
   });
 
   @override
@@ -41,7 +48,10 @@ class _ChatListState extends State<ChatList> {
   @override
   Widget build(BuildContext context) {
     if (widget.messages.isEmpty && !widget.isGenerating) {
-      return _EmptyChat(character: widget.character);
+      return _EmptyChat(
+        character: widget.character,
+        onStarterSelected: widget.onStarterSelected,
+      );
     }
     return ListView.builder(
       controller: widget.scrollController,
@@ -54,11 +64,31 @@ class _ChatListState extends State<ChatList> {
         final message = widget.messages[index];
         final isUser = _isFromCurrentUser(message);
         final showExpression = message.role != 'user';
+        // A real reply carries its study sheet; the canned error bubble does
+        // not, and reading that aloud in the friend's voice would be odd.
+        final isReply = !isUser &&
+            ((message.lineTranslation?.trim().isNotEmpty ?? false) ||
+                (message.vocabulary?.isNotEmpty ?? false));
+        // The friend's reply carries the suggestion for the message before it.
+        final next = index + 1 < widget.messages.length
+            ? widget.messages[index + 1]
+            : null;
+        final fix = isUser && next != null && next.role != 'user'
+            ? next.correction
+            : null;
         return _entrance(
           ChatBubble(
             message: message,
             character: widget.character,
             isUser: isUser,
+            onListen: isReply
+                ? () => Speaker.instance.speak(
+                    message.content,
+                    widget.character.friendLanguage,
+                  )
+                : null,
+            correction: fix,
+            correctionNote: fix == null ? null : next!.correctionNote,
             onExplanationTap: showExpression
                 ? () => showChatExpressionSheet(
                     context,
@@ -115,12 +145,12 @@ class _ChatListState extends State<ChatList> {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PolaroidAvatar(
+          FriendAvatar(
+            name: widget.character.name,
+            image: widget.character.hasAvatar
+                ? widget.character.imageProvider
+                : null,
             size: 32,
-            rotate: -0.06,
-            child: widget.character.hasAvatar
-                ? Image(image: widget.character.imageProvider, fit: BoxFit.cover)
-                : const PersonAvatarGlyph(size: 32),
           ),
           const SizedBox(width: 12),
           Container(
@@ -128,10 +158,7 @@ class _ChatListState extends State<ChatList> {
             decoration: BoxDecoration(
               color: p.card,
               borderRadius: BorderRadius.circular(PaperRadii.card),
-              border: Border.all(color: p.ink, width: 2),
-              boxShadow: [
-                BoxShadow(color: p.hardShadow, offset: const Offset(3, 3)),
-              ],
+              boxShadow: paperCardShadow(context),
             ),
             child: _TypingDots(color: p.coral),
           ),
@@ -144,9 +171,10 @@ class _ChatListState extends State<ChatList> {
 /// Friendly placeholder shown before the first message so the chat room never
 /// opens to a blank void — the friend's avatar plus a short prompt.
 class _EmptyChat extends StatelessWidget {
-  const _EmptyChat({required this.character});
+  const _EmptyChat({required this.character, this.onStarterSelected});
 
   final Character character;
+  final ValueChanged<String>? onStarterSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -157,19 +185,18 @@ class _EmptyChat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PolaroidAvatar(
-              size: 96,
-              child: character.hasAvatar
-                  ? Image(image: character.imageProvider, fit: BoxFit.cover)
-                  : const PersonAvatarGlyph(size: 96),
+            FriendAvatar(
+              name: character.name,
+              image: character.hasAvatar ? character.imageProvider : null,
+              size: 80,
             ),
             const SizedBox(height: 20),
             Text(
               context.tr('chatEmptyTitle'),
               textAlign: TextAlign.center,
-              style: cuteDisplay(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 color: p.ink,
               ),
             ),
@@ -177,9 +204,67 @@ class _EmptyChat extends StatelessWidget {
             Text(
               context.tr('chatEmptyBody'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, height: 1.45, color: p.inkSoft),
+              style: TextStyle(fontSize: 14, height: 1.45, color: p.inkSoft),
             ),
+            if (onStarterSelected != null) ...[
+              const SizedBox(height: 28),
+              Text(
+                context.tr('chatStarterTitle'),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: p.inkSoft,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final phrase in starterPhrasesFor(character.friendLanguage))
+                    _StarterChip(
+                      label: phrase,
+                      onTap: () => onStarterSelected!(phrase),
+                    ),
+                ],
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StarterChip extends StatelessWidget {
+  const _StarterChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Material(
+      color: p.card,
+      shape: StadiumBorder(side: BorderSide(color: p.cardEdge, width: 1.5)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: p.ink,
+              ),
+            ),
+          ),
         ),
       ),
     );

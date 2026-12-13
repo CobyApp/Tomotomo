@@ -43,9 +43,11 @@ InputDecoration _paperFieldDecoration(
     alignLabelWithHint: alignLabelWithHint,
     filled: true,
     fillColor: p.card,
-    labelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w700),
-    floatingLabelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
-    hintStyle: TextStyle(color: p.inkSoft),
+    // Empty-field labels in the soft colour: in bold ink they read as typed
+    // values.
+    labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
+    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
+    hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.55)),
     border: OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: p.cardEdge),
@@ -56,7 +58,7 @@ InputDecoration _paperFieldDecoration(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: p.coral, width: 2),
+      borderSide: BorderSide(color: p.coralDeep, width: 2),
     ),
   );
 }
@@ -529,7 +531,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
           context.tr('characterImportFromXLead'),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: p.ink,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             height: 1.4,
           ),
         ),
@@ -616,7 +618,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
           context.tr('createSummaryTitle'),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             color: p.ink,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 20),
@@ -638,7 +640,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
             textAlign: TextAlign.center,
             style: cuteDisplay(
               fontSize: 26,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: p.ink,
               language: _language,
             ),
@@ -883,10 +885,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: (_avatarUrl == null || _avatarUrl!.isEmpty)
-                        ? p.paperBg
-                        : null,
-                    border: (_avatarUrl == null || _avatarUrl!.isEmpty)
-                        ? Border.all(color: p.ink, width: 2.5)
+                        ? p.stampBlue
                         : null,
                     image: (_avatarUrl != null && _avatarUrl!.isNotEmpty)
                         ? DecorationImage(
@@ -894,23 +893,17 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                             fit: BoxFit.cover,
                           )
                         : null,
-                    boxShadow: [
-                      BoxShadow(
-                        color: p.hardShadow,
-                        offset: const Offset(3, 3),
-                      ),
-                    ],
                   ),
                   child: _uploadingAvatar
                       ? const Center(
-                          child: PaperLoading(size: 9, color: Colors.white),
+                          child: PaperLoading(size: 9),
                         )
                       : (_avatarUrl == null || _avatarUrl!.isEmpty)
                       ? Center(
                           child: Icon(
                             Icons.person_rounded,
                             size: 52,
-                            color: p.inkSoft.withValues(alpha: 0.75),
+                            color: p.coralDeep,
                           ),
                         )
                       : null,
@@ -927,19 +920,13 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                     height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: p.coral,
-                      border: Border.all(color: p.card, width: 2.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: p.hardShadow,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: p.coralDeep,
+                      border: Border.all(color: p.paperBg, width: 2.5),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.camera_alt_rounded,
                       size: 16,
-                      color: Colors.white,
+                      color: paperOnAccent(context),
                     ),
                   ),
                 ),

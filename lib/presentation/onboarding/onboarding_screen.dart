@@ -144,6 +144,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _next() {
+    // Close the keyboard before paging: the name step's keyboard otherwise
+    // stays up and covers the language cards on the next page.
+    FocusScope.of(context).unfocus();
     if (_onLastPage) {
       unawaited(_finish());
       return;
@@ -326,6 +329,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 controller: _pageController,
                 physics: const BouncingScrollPhysics(),
                 onPageChanged: (i) {
+                  // A swipe away from a text field must close its keyboard too.
+                  FocusScope.of(context).unfocus();
                   setState(() => _page = i);
                   if (i == _pageCount - 1) _prefillFirstFriend();
                 },
@@ -345,7 +350,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     title: context.tr('onboardingIntro3Title'),
                     body: context.tr('onboardingIntro3Body'),
                   ),
-                  _ProfilePage(myNameController: _myNameController),
+                  _ProfilePage(
+                    myNameController: _myNameController,
+                    onSubmitted: _nextBlocked ? null : _next,
+                  ),
                   _StudyLanguagePage(
                     selected: _studyLanguage,
                     onSelected: (code) => setState(() => _studyLanguage = code),
@@ -368,7 +376,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             _Dots(
               count: _pageCount,
               index: _page,
-              color: p.coral,
+              color: p.coralDeep,
               edge: p.cardEdge,
             ),
             Padding(
@@ -414,7 +422,7 @@ class _DownloadStatus extends StatelessWidget {
         final String title;
         Widget? trailing;
         if (phase == OnDeviceModelPhase.ready) {
-          lead = Icon(Icons.check_circle_rounded, size: 16, color: p.coral);
+          lead = Icon(Icons.check_circle_rounded, size: 16, color: p.coralDeep);
           title = context.tr('modelDlReady');
         } else if (phase == OnDeviceModelPhase.error) {
           lead = Icon(
@@ -433,7 +441,7 @@ class _DownloadStatus extends StatelessWidget {
               // model install under the 44pt minimum.
               minimumSize: const Size(kMinTapTarget, kMinTapTarget),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
             ),
             child: Text(context.tr('retry')),
           );
@@ -444,8 +452,8 @@ class _DownloadStatus extends StatelessWidget {
             trailing = Text(
               '$pct%',
               style: TextStyle(
-                color: p.coral,
-                fontWeight: FontWeight.w900,
+                color: p.coralDeep,
+                fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),
             );
@@ -468,10 +476,7 @@ class _DownloadStatus extends StatelessWidget {
             decoration: BoxDecoration(
               color: p.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: p.ink, width: 2.5),
-              boxShadow: [
-                BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-              ],
+              boxShadow: paperCardShadow(context),
             ),
             child: Row(
               children: [
@@ -488,7 +493,7 @@ class _DownloadStatus extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: p.ink,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
                       ),
@@ -559,55 +564,24 @@ class IntroSlide extends StatelessWidget {
                   height: 104,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: p.ink, width: 2.5),
                     // DecorationImage clips the image cleanly inside the border —
                     // no corner bleed like a clipped child image has.
                     image: DecorationImage(
                       image: AssetImage(assetImage!),
                       fit: BoxFit.cover,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: p.hardShadow,
-                        offset: const Offset(3, 3),
-                      ),
-                    ],
                   ),
                 )
               else
-                // Same pastel-sticker look as slide 1's app icon: soft pink→blue
-                // gradient tile, ink border, hard offset shadow, gloss, and a
-                // coral-gradient glyph — so the three slides read as one set.
+                // A soft tinted circle with the accent glyph.
                 Container(
                   width: 104,
                   height: 104,
-                  foregroundDecoration: stickerGloss(
-                    borderRadius: BorderRadius.circular(28),
-                    strength: 0.22,
-                  ),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFFE0F4), Color(0xFFD8ECFF)],
-                    ),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: p.ink, width: 2.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: p.hardShadow,
-                        offset: const Offset(3, 3),
-                      ),
-                    ],
+                    color: p.stampBlue,
+                    shape: BoxShape.circle,
                   ),
-                  child: ShaderMask(
-                    shaderCallback: (rect) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [p.coral, p.coralDeep],
-                    ).createShader(rect),
-                    child: Icon(icon, size: 48, color: Colors.white),
-                  ),
+                  child: Icon(icon, size: 46, color: p.coralDeep),
                 ),
               const SizedBox(height: 28),
               Text(
@@ -615,7 +589,7 @@ class IntroSlide extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: cuteDisplay(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: p.ink,
                 ),
               ),
@@ -659,7 +633,7 @@ class _StudyLanguagePage extends StatelessWidget {
           context.tr('onboardingStudyTitle'),
           style: cuteDisplay(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: p.ink,
           ),
         ),
@@ -710,10 +684,7 @@ class _LangCard extends StatelessWidget {
     final p = context.paper;
     // Opaque light-pink tint when selected (pre-blended so it never composites
     // dark over the Material below), plus a coral border for a clear state.
-    final selectedFill = Color.alphaBlend(
-      p.coral.withValues(alpha: 0.16),
-      p.card,
-    );
+    final selectedFill = p.stampBlue;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -723,12 +694,10 @@ class _LangCard extends StatelessWidget {
           color: selected ? selectedFill : p.card,
           borderRadius: BorderRadius.circular(PaperRadii.card),
           border: Border.all(
-            color: selected ? p.coral : p.ink,
-            width: selected ? 3 : 2.5,
+            color: selected ? p.coralDeep : Colors.transparent,
+            width: 2,
           ),
-          boxShadow: [
-            BoxShadow(color: p.hardShadow, offset: const Offset(4, 4)),
-          ],
+          boxShadow: selected ? null : paperCardShadow(context),
         ),
         child: Row(
           children: [
@@ -737,16 +706,15 @@ class _LangCard extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: p.coral.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: p.ink, width: 2),
+                color: selected ? p.card : p.stampBlue,
+                shape: BoxShape.circle,
               ),
               child: Text(
                 symbol,
-                style: cuteDisplay(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: p.coral,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: p.coralDeep,
                 ),
               ),
             ),
@@ -756,13 +724,13 @@ class _LangCard extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: p.ink,
                 ),
               ),
             ),
             if (selected)
-              Icon(Icons.check_circle_rounded, color: p.coral, size: 24),
+              Icon(Icons.check_circle_rounded, color: p.coralDeep, size: 24),
           ],
         ),
       ),
@@ -773,9 +741,12 @@ class _LangCard extends StatelessWidget {
 /// Profile step: the learner's own name (saved to their profile so friends
 /// greet them by name). Kept separate from the friend-creation step.
 class _ProfilePage extends StatelessWidget {
-  const _ProfilePage({required this.myNameController});
+  const _ProfilePage({required this.myNameController, this.onSubmitted});
 
   final TextEditingController myNameController;
+
+  /// Advances to the next page; null while the name is still empty.
+  final VoidCallback? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -793,7 +764,7 @@ class _ProfilePage extends StatelessWidget {
           context.tr('onboardingProfileTitle'),
           style: cuteDisplay(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: p.ink,
           ),
         ),
@@ -813,17 +784,13 @@ class _ProfilePage extends StatelessWidget {
             height: 96,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: p.paperBg,
+              color: p.stampBlue,
               shape: BoxShape.circle,
-              border: Border.all(color: p.ink, width: 2.5),
-              boxShadow: [
-                BoxShadow(color: p.hardShadow, offset: const Offset(3, 3)),
-              ],
             ),
             child: Icon(
               Icons.person_rounded,
               size: 48,
-              color: p.inkSoft.withValues(alpha: 0.75),
+              color: p.coralDeep,
             ),
           ),
         ),
@@ -832,19 +799,27 @@ class _ProfilePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
           child: Text(
             context.tr('onboardingYourName'),
-            style: cuteDisplay(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: p.coral,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: p.inkSoft,
             ),
           ),
         ),
         TextField(
           controller: myNameController,
           textCapitalization: TextCapitalization.words,
-          // The only field on this step, so Return should dismiss the keyboard
-          // rather than sit there doing nothing.
-          textInputAction: TextInputAction.done,
+          // The only field on this step: Return moves on to the next page
+          // once a name is entered, and just closes the keyboard otherwise.
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) {
+            final next = onSubmitted;
+            if (next != null && myNameController.text.trim().isNotEmpty) {
+              next();
+            } else {
+              FocusScope.of(context).unfocus();
+            }
+          },
           style: TextStyle(color: p.ink, fontSize: 15),
           decoration: InputDecoration(
             hintText: context.tr('onboardingYourNameHint'),
@@ -857,15 +832,15 @@ class _ProfilePage extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: BorderSide(color: p.ink, width: 2),
+              borderSide: BorderSide(color: p.cardEdge, width: 1.5),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: BorderSide(color: p.ink, width: 2),
+              borderSide: BorderSide(color: p.cardEdge, width: 1.5),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: BorderSide(color: p.coral, width: 2.5),
+              borderSide: BorderSide(color: p.coralDeep, width: 2),
             ),
           ),
         ),
@@ -922,7 +897,7 @@ class _FirstFriendPage extends StatelessWidget {
           context.tr('onboardingFriendTitle'),
           style: cuteDisplay(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: p.ink,
           ),
         ),
@@ -946,20 +921,13 @@ class _FirstFriendPage extends StatelessWidget {
                   height: 104,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: hasAvatar ? null : p.paperBg,
-                    border: Border.all(color: p.ink, width: 2.5),
+                    color: hasAvatar ? null : p.stampBlue,
                     image: hasAvatar
                         ? DecorationImage(
                             image: FileImage(File(avatarPath!)),
                             fit: BoxFit.cover,
                           )
                         : null,
-                    boxShadow: [
-                      BoxShadow(
-                        color: p.hardShadow,
-                        offset: const Offset(3, 3),
-                      ),
-                    ],
                   ),
                   child: pickingAvatar
                       ? const Center(child: PaperLoading(size: 8))
@@ -969,7 +937,7 @@ class _FirstFriendPage extends StatelessWidget {
                           child: Icon(
                             Icons.person_rounded,
                             size: 52,
-                            color: p.inkSoft.withValues(alpha: 0.75),
+                            color: p.coralDeep,
                           ),
                         ),
                 ),
@@ -981,13 +949,13 @@ class _FirstFriendPage extends StatelessWidget {
                     height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: p.coral,
-                      border: Border.all(color: p.card, width: 2.5),
+                      color: p.coralDeep,
+                      border: Border.all(color: p.paperBg, width: 2.5),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.camera_alt_rounded,
                       size: 16,
-                      color: Colors.white,
+                      color: paperOnAccent(context),
                     ),
                   ),
                 ),
@@ -1045,10 +1013,10 @@ class _FirstFriendPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
       child: Text(
         text,
-        style: cuteDisplay(
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-          color: context.paper.coral,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: context.paper.inkSoft,
         ),
       ),
     );
@@ -1079,15 +1047,15 @@ class _FirstFriendPage extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(color: p.ink, width: 2),
+          borderSide: BorderSide(color: p.cardEdge, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(color: p.ink, width: 2),
+          borderSide: BorderSide(color: p.cardEdge, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(color: p.coral, width: 2.5),
+          borderSide: BorderSide(color: p.coralDeep, width: 2),
         ),
       ),
     );

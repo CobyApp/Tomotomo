@@ -89,6 +89,13 @@ class ChatMessage {
 
   final List<Vocabulary>? vocabulary;
 
+  /// On a friend reply: a more natural way to say the learner's message just
+  /// before it, in the friend's language. Null when it was already natural.
+  final String? correction;
+
+  /// Why [correction] reads better, in the learner's UI language.
+  final String? correctionNote;
+
   ChatMessage({
     this.serverId,
     required this.content,
@@ -97,6 +104,8 @@ class ChatMessage {
     this.explanation,
     this.lineTranslation,
     this.vocabulary,
+    this.correction,
+    this.correctionNote,
   });
 
   ChatMessage copyWith({
@@ -107,6 +116,8 @@ class ChatMessage {
     String? explanation,
     String? lineTranslation,
     List<Vocabulary>? vocabulary,
+    String? correction,
+    String? correctionNote,
   }) {
     return ChatMessage(
       serverId: serverId ?? this.serverId,
@@ -116,6 +127,8 @@ class ChatMessage {
       explanation: explanation ?? this.explanation,
       lineTranslation: lineTranslation ?? this.lineTranslation,
       vocabulary: vocabulary ?? this.vocabulary,
+      correction: correction ?? this.correction,
+      correctionNote: correctionNote ?? this.correctionNote,
     );
   }
 
@@ -127,6 +140,8 @@ class ChatMessage {
     'explanation': explanation,
     'lineTranslation': lineTranslation,
     'vocabulary': vocabulary?.map((v) => v.toJson()).toList(),
+    if (correction != null) 'correction': correction,
+    if (correctionNote != null) 'correctionNote': correctionNote,
   };
 
   /// Reads a stored row.
@@ -145,6 +160,8 @@ class ChatMessage {
         DateTime.fromMillisecondsSinceEpoch(0),
     explanation: json['explanation'] as String?,
     lineTranslation: json['lineTranslation'] as String?,
+    correction: json['correction'] as String?,
+    correctionNote: json['correctionNote'] as String?,
     vocabulary: json['vocabulary'] != null
         ? () {
             final out = <Vocabulary>[];

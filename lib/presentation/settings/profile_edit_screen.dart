@@ -28,9 +28,11 @@ InputDecoration _paperFieldDecoration(
     hintText: hintText,
     filled: true,
     fillColor: p.card,
-    labelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w700),
-    floatingLabelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
-    hintStyle: TextStyle(color: p.inkSoft),
+    // Empty-field labels in the soft colour: in bold ink they read as typed
+    // values.
+    labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
+    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
+    hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.55)),
     border: OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: p.cardEdge),
@@ -41,7 +43,7 @@ InputDecoration _paperFieldDecoration(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: p.coral, width: 2),
+      borderSide: BorderSide(color: p.coralDeep, width: 2),
     ),
   );
 }
@@ -189,12 +191,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: p.coral.withValues(alpha: 0.12),
+                color: Theme.of(context).colorScheme.error.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(PaperRadii.card),
-                border: Border.all(
-                  color: p.coral.withValues(alpha: 0.4),
-                  width: 2,
-                ),
               ),
               child: Text(_error!, style: TextStyle(color: p.ink)),
             ),

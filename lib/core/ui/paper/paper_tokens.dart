@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// PAPER-CARTOON tokens. Two schemes (light/dark); components read [PaperColors]
+/// App colour tokens (soft minimal). Two schemes (light/dark); components read [PaperColors]
 /// from the active [Theme] extension so they adapt to mode automatically.
 @immutable
 class PaperColors extends ThemeExtension<PaperColors> {
@@ -22,37 +22,38 @@ class PaperColors extends ThemeExtension<PaperColors> {
   final Color paperBg, card, cardEdge, hardShadow, softShadow;
   final Color ink, inkSoft, coral, coralDeep, tape, stampBlue, grain;
 
-  // Y2K BUBBLE KITSCH (matching / oshikore) — pastel gradient world with
-  // sticker borders: a thick deep-purple ink outline + a HARD offset shadow
-  // (no blur). Token names kept: coral = hotpink, coralDeep = purple,
-  // stampBlue = cyan, cardEdge/hardShadow = ink.
+  // SOFT MINIMAL — off-white lavender ground, white cards lifted by a soft
+  // shadow, no outlines. One purple accent (coral == coralDeep, so every old
+  // coral→coralDeep gradient renders flat); pink only as a highlight tint.
+  // Token names kept for compatibility: cardEdge is now a hairline divider
+  // colour and hardShadow is transparent, so the old offset shadows vanish.
   static const light = PaperColors(
-    paperBg: Color(0xFFF7ECFF),
+    paperBg: Color(0xFFFAF8FC),
     card: Color(0xFFFFFFFF),
-    cardEdge: Color(0xFF3A1D5C), // ink — thick sticker border
-    hardShadow: Color(0xFF3A1D5C), // ink — hard offset shadow
-    softShadow: Color(0x143A1D5C),
-    ink: Color(0xFF3A1D5C),
-    inkSoft: Color(0xFF7A5A93),
-    coral: Color(0xFFFF4FD8), // hotpink
-    coralDeep: Color(0xFF9445FF), // purple — dark enough for white label text
-    tape: Color(0xB3FFE24D), // lemon
-    stampBlue: Color(0xFF46E3E6), // cyan
+    cardEdge: Color(0xFFEEE9F4), // hairline divider / field border
+    hardShadow: Color(0x00000000), // retired: offset shadows are invisible
+    softShadow: Color(0x0F28143C), // card lift
+    ink: Color(0xFF1F1A2E), // 16.6:1 on white
+    inkSoft: Color(0xFF6B6478), // 5.6:1 on white
+    coral: Color(0xFF7A3FE0), // accent purple, 5.8:1 with white text
+    coralDeep: Color(0xFF7A3FE0),
+    tape: Color(0xFFFDEAF4), // pink highlight tint
+    stampBlue: Color(0xFFF1E9FD), // lavender tint (chips, avatars)
     grain: Color(0x00000000),
   );
 
   static const dark = PaperColors(
-    paperBg: Color(0xFF241633),
-    card: Color(0xFF31234A),
-    cardEdge: Color(0xFF0E0620),
-    hardShadow: Color(0xFF0E0620),
-    softShadow: Color(0x40000000),
-    ink: Color(0xFFF7ECFF),
-    inkSoft: Color(0xFFC7A9E0),
-    coral: Color(0xFFFF6FE0),
-    coralDeep: Color(0xFFB477FF),
-    tape: Color(0xB3FFE24D),
-    stampBlue: Color(0xFF6BEDEF),
+    paperBg: Color(0xFF16121D),
+    card: Color(0xFF221C2B),
+    cardEdge: Color(0xFF332B3F),
+    hardShadow: Color(0x00000000),
+    softShadow: Color(0x33000000),
+    ink: Color(0xFFF3EFF8),
+    inkSoft: Color(0xFFB3ABBF), // 7.9:1 on card
+    coral: Color(0xFFB794F6), // light purple, dark labels on fills
+    coralDeep: Color(0xFFB794F6),
+    tape: Color(0xFF3A2433),
+    stampBlue: Color(0xFF2E2540),
     grain: Color(0x00000000),
   );
 
@@ -95,8 +96,8 @@ extension PaperColorsX on BuildContext {
 }
 
 abstract final class PaperRadii {
-  static const card = 18.0;
-  static const button = 15.0;
+  static const card = 20.0;
+  static const button = 14.0;
   static const pill = 999.0;
   static const polaroid = 3.0;
 }

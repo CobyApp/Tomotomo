@@ -161,7 +161,7 @@ class _ForceUpdateScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: cuteDisplay(
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: p.ink,
                   ),
                 ),
@@ -219,21 +219,18 @@ class _RecommendUpdateBanner extends StatelessWidget {
               decoration: BoxDecoration(
                 color: p.card,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: p.ink, width: 2.5),
-                boxShadow: [
-                  BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-                ],
+                boxShadow: paperCardShadow(context),
               ),
               child: Row(
                 children: [
-                  const Text('✨', style: TextStyle(fontSize: 20)),
+                  Icon(Icons.system_update_rounded, size: 22, color: p.coralDeep),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       context.tr('updateRecommendedTitle'),
                       style: TextStyle(
                         color: p.ink,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13.5,
                       ),
                     ),
@@ -245,7 +242,7 @@ class _RecommendUpdateBanner extends StatelessWidget {
                         context.tr('updateNowShort'),
                         style: TextStyle(
                           color: p.coralDeep,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

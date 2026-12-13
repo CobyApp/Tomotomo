@@ -22,14 +22,13 @@ void main() {
     );
     await tester.pump();
 
-    // The gradient fill is the DecoratedBox with a LinearGradient. It must have
-    // both a fractional width (~half of the ~196px inner track) and full height
-    // — the earlier bug collapsed its height to 0.
-    final fill = find.byWidgetPredicate((w) {
-      if (w is! DecoratedBox) return false;
-      final d = w.decoration;
-      return d is BoxDecoration && d.gradient != null;
-    });
+    // The fill is the DecoratedBox inside the FractionallySizedBox. It must
+    // have both a fractional width (~half of the track) and full height — the
+    // earlier bug collapsed its height to 0.
+    final fill = find.descendant(
+      of: find.byType(FractionallySizedBox),
+      matching: find.byType(DecoratedBox),
+    );
     expect(fill, findsOneWidget);
 
     final size = tester.getSize(fill);

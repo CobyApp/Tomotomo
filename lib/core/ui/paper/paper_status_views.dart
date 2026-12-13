@@ -41,8 +41,7 @@ class PaperErrorBody extends StatelessWidget {
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: p.coral.withValues(alpha: 0.10),
-                border: Border.all(color: p.coral.withValues(alpha: 0.30)),
+                color: p.stampBlue,
               ),
               child: Icon(
                 Icons.error_outline_rounded,
@@ -101,29 +100,20 @@ class PaperEmptyState extends StatelessWidget {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                color: p.card,
-                border: Border.all(color: p.cardEdge),
-                boxShadow: [
-                  BoxShadow(color: p.hardShadow, offset: const Offset(0, 3)),
-                  BoxShadow(
-                    color: p.softShadow,
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                shape: BoxShape.circle,
+                color: p.stampBlue,
               ),
               child: Center(
                 child: emoji != null
                     ? Text(emoji!, style: const TextStyle(fontSize: 38))
-                    : Icon(icon, size: 38, color: p.coral),
+                    : Icon(icon, size: 36, color: p.coralDeep),
               ),
             ),
             const SizedBox(height: 20),
             Text(
               title,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: p.ink,
               ),
               textAlign: TextAlign.center,

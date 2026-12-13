@@ -174,8 +174,8 @@ class _ChatBackgroundPickerBodyState extends State<_ChatBackgroundPickerBody> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: p.ink,
                     backgroundColor: p.card,
-                    side: BorderSide(color: p.ink, width: 2),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                    side: BorderSide(color: p.cardEdge, width: 1.5),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
                     minimumSize: const Size.fromHeight(50),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
@@ -227,9 +227,8 @@ class _PreviewCard extends StatelessWidget {
       height: 320,
       decoration: BoxDecoration(
         color: p.paperBg,
-        border: Border.all(color: p.ink, width: 2.5),
+        border: Border.all(color: p.cardEdge, width: 1.5),
         borderRadius: BorderRadius.circular(PaperRadii.card),
-        boxShadow: [BoxShadow(color: p.hardShadow, offset: const Offset(3, 3))],
       ),
       // Inset by the border width + clip to the INNER radius so the background
       // sits cleanly inside the border (no corner bleed past the rounding).
@@ -410,27 +409,20 @@ class _Swatch extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: selected ? ring : edge,
-                width: selected ? 3 : 2,
+                width: selected ? 2.5 : 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: edge,
-                  offset: Offset(selected ? 1 : 2, selected ? 1 : 2),
-                ),
-              ],
             ),
             child: selected
                 ? Container(
                     decoration: BoxDecoration(
                       color: ring,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
                     padding: const EdgeInsets.all(2),
-                    child: const Icon(
+                    child: Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: Colors.white,
+                      color: paperOnAccent(context),
                     ),
                   )
                 : null,

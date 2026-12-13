@@ -55,6 +55,7 @@ dependencies:
   background_downloader: ^9.5.6
   flutter_local_notifications: ^22.1.0
   google_mobile_ads: ^5.2.0
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:

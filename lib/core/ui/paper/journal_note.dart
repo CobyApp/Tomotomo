@@ -21,10 +21,9 @@ class JournalNote extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: p.coral,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-              letterSpacing: 0.4,
+              color: p.inkSoft,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
             ),
           ),
           const SizedBox(height: 8),
@@ -59,16 +58,11 @@ class _DashedLinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const dashWidth = 5.0;
-    const dashGap = 4.0;
+    // A plain hairline (the name is historical).
     final paint = Paint()
       ..color = color
       ..strokeWidth = 1;
-    var x = 0.0;
-    while (x < size.width) {
-      canvas.drawLine(Offset(x, 0), Offset(x + dashWidth, 0), paint);
-      x += dashWidth + dashGap;
-    }
+    canvas.drawLine(Offset.zero, Offset(size.width, 0), paint);
   }
 
   @override

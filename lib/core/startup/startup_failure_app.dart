@@ -37,7 +37,7 @@ class StartupFailureApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       locale: Locale(lang),
       home: Scaffold(
-        backgroundColor: const Color(0xFFFFFBF2),
+        backgroundColor: const Color(0xFFFAF8FC),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
@@ -51,8 +51,8 @@ class StartupFailureApp extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF2B2038),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1F1A2E),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -67,6 +67,13 @@ class StartupFailureApp extends StatelessWidget {
                 ),
                 const SizedBox(height: 26),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF7A3FE0),
+                    minimumSize: const Size(160, 52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                   onPressed: onRetry,
                   child: Text(tr('startupRetry')),
                 ),

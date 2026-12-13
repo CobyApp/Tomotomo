@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'paper_theme.dart';
 import 'paper_tokens.dart';
 import 'paper_widgets.dart';
 import '../../../presentation/locale/l10n_context.dart';
 
-/// PAPER-CARTOON styled confirm dialog: cream card surface, cute display
-/// title, ink/inkSoft body copy, a [PaperButton]-style primary action and a
+/// Confirm dialog: card surface, bold title, ink/inkSoft body copy, a [PaperButton]-style primary action and a
 /// plain subtle cancel action. Use in place of the default [AlertDialog]
 /// for every yes/no confirmation in the app.
 ///
@@ -56,11 +54,8 @@ class PaperDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    // Muted red for destructive actions — kept in the warm palette family so
-    // it reads as "danger" without clashing with the coral brand accent.
-    final dangerFill = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFD8503C)
-        : const Color(0xFFB3402C);
+    // The theme's red, apart from the purple accent.
+    final dangerFill = Theme.of(context).colorScheme.error;
     final dangerShadow = Color.lerp(dangerFill, Colors.black, 0.28)!;
 
     return Dialog(
@@ -71,10 +66,6 @@ class PaperDialog extends StatelessWidget {
         decoration: BoxDecoration(
           color: p.card,
           borderRadius: BorderRadius.circular(PaperRadii.card + 4),
-          border: Border.all(color: p.ink, width: 2.5),
-          boxShadow: [
-            BoxShadow(color: p.hardShadow, offset: const Offset(5, 5)),
-          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -82,9 +73,9 @@ class PaperDialog extends StatelessWidget {
           children: [
             Text(
               title,
-              style: cuteDisplay(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 color: p.ink,
               ),
             ),
@@ -160,44 +151,25 @@ class _PaperDialogConfirmButton extends StatefulWidget {
 }
 
 class _PaperDialogConfirmButtonState extends State<_PaperDialogConfirmButton> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
-    final p = context.paper;
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      onTap: widget.onPressed,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        transform: Matrix4.translationValues(_down ? 3 : 0, _down ? 3 : 0, 0),
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        alignment: Alignment.center,
-        foregroundDecoration: stickerGloss(
-          borderRadius: BorderRadius.circular(999),
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [widget.fill, widget.shadow],
+    return Material(
+      color: widget.fill,
+      borderRadius: BorderRadius.circular(PaperRadii.button),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PaperRadii.button),
+        onTap: widget.onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text(
+            widget.label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: paperOnAccent(context),
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
           ),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: p.ink, width: 2),
-          boxShadow: [
-            BoxShadow(color: p.hardShadow, offset: Offset(_down ? 0 : 3, _down ? 0 : 3)),
-          ],
-        ),
-        child: Text(
-          widget.label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-          textAlign: TextAlign.center,
         ),
       ),
     );

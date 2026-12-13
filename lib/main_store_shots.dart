@@ -88,7 +88,9 @@ class _ShotApp extends StatelessWidget {
   /// callback to the production App for a screenshot-only need, and one tap is
   /// cheaper than that.
   static const _tabs = {
-    'friends': 0,
+    'today': 0,
+    'friends': 1,
+    // Conversations now live in the Friends list.
     'chats': 1,
     'chat': 1,
     'words': 2,

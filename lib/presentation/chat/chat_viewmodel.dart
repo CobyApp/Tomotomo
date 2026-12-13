@@ -1,3 +1,4 @@
+import '../../core/learning/activity_log.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -236,6 +237,8 @@ class ChatViewModel extends ChangeNotifier {
     _isGenerating = true;
     _messages.add(userChatMessage);
     _safeNotify();
+    // Feeds the Today tab's streak; only the date is stored.
+    unawaited(ActivityLog.recordToday());
 
     final index = _messages.length - 1;
     try {
