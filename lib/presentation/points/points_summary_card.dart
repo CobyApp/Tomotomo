@@ -64,7 +64,7 @@ class _PointsSummaryCardState extends State<PointsSummaryCard> {
         children: [
           Row(
             children: [
-              Icon(Icons.stars_rounded, color: p.coralDeep, size: 26),
+              Icon(Icons.bolt_rounded, color: p.coralDeep, size: 26),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -93,7 +93,9 @@ class _PointsSummaryCardState extends State<PointsSummaryCard> {
               style: TextStyle(color: p.inkSoft, fontSize: 12.5),
             )
           else ...[
+            // Optional, so it shouldn't be the loudest thing in Settings.
             PaperButton(
+              secondary: true,
               icon: Icons.play_circle_fill_rounded,
               label: context.tr(
                 'adEarnSubtitle',

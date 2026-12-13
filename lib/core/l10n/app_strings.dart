@@ -269,7 +269,7 @@ class AppStrings {
     'displayNameLabel': '표시 이름',
     'displayNameHint': '앱에 보일 닉네임',
     'displayNameRequired': '이름을 입력해 주세요.',
-    'onDeviceModelTitle': '친구와 대화 준비하기',
+    'onDeviceModelTitle': '대화 엔진',
     'onDeviceModelArtifactLabel': '대화 엔진',
     'onDeviceModelHeadline': '친구와 대화하려면 대화 엔진이 필요해요',
     'onDeviceModelDescription':
@@ -332,6 +332,11 @@ class AppStrings {
     'onboardingPointWords': '모르는 단어는 탭 한 번으로 저장하고 카드로 복습해요',
     'onboardingPointPrivate': '대화는 이 기기 안에서만 처리돼요. 처음 한 번 대화 엔진(약 2.6GB)을 받아요',
     'onboardingStartChat': '대화 시작하기',
+    'chatEmptyWaitingEngine': '대화 엔진을 다 받으면 바로 이야기할 수 있어요.',
+    'engineStatusReady': '설치됨 · 인터넷 없이 대화할 수 있어요',
+    'engineStatusDownloading': '받는 중 {progress}%',
+    'engineStatusError': '받지 못했어요 · 눌러서 다시 시도',
+    'engineStatusMissing': '아직 없어요 · 눌러서 받기',
   };
 
   static const Map<String, String> _ja = {
@@ -598,7 +603,7 @@ class AppStrings {
     'displayNameLabel': '表示名',
     'displayNameHint': 'アプリに表示されるニックネーム',
     'displayNameRequired': '表示名を入力してください。',
-    'onDeviceModelTitle': '友だちと話す準備',
+    'onDeviceModelTitle': '会話エンジン',
     'onDeviceModelArtifactLabel': '会話エンジン',
     'onDeviceModelHeadline': '友だちと話すには会話エンジンが必要です',
     'onDeviceModelDescription':
@@ -661,6 +666,11 @@ class AppStrings {
     'onboardingPointWords': 'わからない単語はワンタップで保存して、カードで復習',
     'onboardingPointPrivate': '会話はこの端末の中だけで処理されます。最初に一度、会話エンジン（約2.6GB）を入れます',
     'onboardingStartChat': '会話をはじめる',
+    'chatEmptyWaitingEngine': '会話エンジンのダウンロードが終わったら、すぐ話せます。',
+    'engineStatusReady': 'インストール済み・オフラインで話せます',
+    'engineStatusDownloading': 'ダウンロード中 {progress}%',
+    'engineStatusError': 'ダウンロードできませんでした・タップして再試行',
+    'engineStatusMissing': 'まだありません・タップしてダウンロード',
   };
 
   static const Map<String, String> _en = {
@@ -948,7 +958,7 @@ class AppStrings {
     'displayNameLabel': 'Display Name',
     'displayNameHint': 'Nickname shown in the app',
     'displayNameRequired': 'Please enter a display name.',
-    'onDeviceModelTitle': 'Get Ready to Chat with Friends',
+    'onDeviceModelTitle': 'Chat engine',
     'onDeviceModelArtifactLabel': 'Chat engine',
     'onDeviceModelHeadline':
         'Your friends need the chat engine to talk',
@@ -1014,6 +1024,11 @@ class AppStrings {
     'onboardingPointWords': 'Save new words with one tap and review them with cards',
     'onboardingPointPrivate': 'Chats stay on this device. The chat engine (about 2.6GB) downloads once',
     'onboardingStartChat': 'Start chatting',
+    'chatEmptyWaitingEngine': 'You can chat as soon as the chat engine finishes downloading.',
+    'engineStatusReady': 'Installed · works without internet',
+    'engineStatusDownloading': 'Downloading {progress}%',
+    'engineStatusError': 'Download failed · tap to retry',
+    'engineStatusMissing': 'Not installed · tap to download',
   };
 
   static const Map<String, String> _zh = {
@@ -1282,7 +1297,7 @@ class AppStrings {
     'displayNameLabel': '显示名称',
     'displayNameHint': '应用中显示的昵称',
     'displayNameRequired': '请输入显示名称。',
-    'onDeviceModelTitle': '准备与朋友聊天',
+    'onDeviceModelTitle': '对话引擎',
     'onDeviceModelArtifactLabel': '对话引擎',
     'onDeviceModelHeadline': '和朋友聊天需要对话引擎',
     'onDeviceModelDescription':
@@ -1345,6 +1360,11 @@ class AppStrings {
     'onboardingPointWords': '生词一键保存，用卡片复习',
     'onboardingPointPrivate': '聊天只在本机处理。首次需下载一次对话引擎（约 2.6GB）',
     'onboardingStartChat': '开始聊天',
+    'chatEmptyWaitingEngine': '对话引擎下载完成后就能马上聊天。',
+    'engineStatusReady': '已安装 · 无需联网即可聊天',
+    'engineStatusDownloading': '下载中 {progress}%',
+    'engineStatusError': '下载失败 · 点击重试',
+    'engineStatusMissing': '尚未安装 · 点击下载',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four

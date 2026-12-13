@@ -25,6 +25,10 @@ class ChatList extends StatefulWidget {
   /// room shows no suggestions.
   final ValueChanged<String>? onStarterSelected;
 
+  /// False while the chat engine isn't ready: there is no composer then, so
+  /// the empty room says so instead of "type below", and offers no starters.
+  final bool canChat;
+
   const ChatList({
     super.key,
     required this.messages,
@@ -33,6 +37,7 @@ class ChatList extends StatefulWidget {
     required this.scrollController,
     this.chatRoomId,
     this.onStarterSelected,
+    this.canChat = true,
   });
 
   @override
@@ -50,7 +55,8 @@ class _ChatListState extends State<ChatList> {
     if (widget.messages.isEmpty && !widget.isGenerating) {
       return _EmptyChat(
         character: widget.character,
-        onStarterSelected: widget.onStarterSelected,
+        canChat: widget.canChat,
+        onStarterSelected: widget.canChat ? widget.onStarterSelected : null,
       );
     }
     return ListView.builder(
@@ -171,9 +177,14 @@ class _ChatListState extends State<ChatList> {
 /// Friendly placeholder shown before the first message so the chat room never
 /// opens to a blank void — the friend's avatar plus a short prompt.
 class _EmptyChat extends StatelessWidget {
-  const _EmptyChat({required this.character, this.onStarterSelected});
+  const _EmptyChat({
+    required this.character,
+    required this.canChat,
+    this.onStarterSelected,
+  });
 
   final Character character;
+  final bool canChat;
   final ValueChanged<String>? onStarterSelected;
 
   @override
@@ -202,7 +213,7 @@ class _EmptyChat extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              context.tr('chatEmptyBody'),
+              context.tr(canChat ? 'chatEmptyBody' : 'chatEmptyWaitingEngine'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, height: 1.45, color: p.inkSoft),
             ),

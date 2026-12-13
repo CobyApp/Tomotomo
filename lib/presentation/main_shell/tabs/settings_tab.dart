@@ -15,6 +15,8 @@ import '../../settings/legal_web_view_screen.dart';
 import '../../settings/profile_edit_screen.dart';
 import '../../points/points_summary_card.dart';
 import '../../on_device/on_device_model_setup_screen.dart';
+import '../../../data/on_device/on_device_model_manager.dart';
+import '../../../domain/on_device/on_device_model_snapshot.dart';
 
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key});
@@ -92,17 +94,21 @@ class SettingsTab extends StatelessWidget {
                   );
                 },
               ),
-              AppSettingsNavTile(
-                title: context.tr('onDeviceModelTitle'),
-                subtitle: context.tr('onDeviceModelSettingsSubtitle'),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OnDeviceModelSetupScreen(),
-                    ),
-                  );
-                },
+              // Shows where the engine stands, so nobody has to open the
+              // screen to find out whether chat will work.
+              Consumer<OnDeviceModelManager>(
+                builder: (context, manager, _) => AppSettingsNavTile(
+                  title: context.tr('onDeviceModelTitle'),
+                  subtitle: _engineStatus(context, manager.snapshot),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OnDeviceModelSetupScreen(),
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -164,3 +170,18 @@ class SettingsTab extends StatelessWidget {
   }
 }
 
+/// One line on where the chat engine stands, for the Settings row.
+String _engineStatus(BuildContext context, OnDeviceModelSnapshot snap) =>
+    switch (snap.phase) {
+      OnDeviceModelPhase.ready => context.tr('engineStatusReady'),
+      OnDeviceModelPhase.downloading => context.tr(
+        'engineStatusDownloading',
+        params: {
+          'progress': '${(snap.progress.clamp(0.0, 1.0) * 100).round()}',
+        },
+      ),
+      OnDeviceModelPhase.finalizing => context.tr('onDeviceModelFinalizing'),
+      OnDeviceModelPhase.error => context.tr('engineStatusError'),
+      OnDeviceModelPhase.notInstalled => context.tr('engineStatusMissing'),
+      _ => context.tr('onDeviceModelSettingsSubtitle'),
+    };
