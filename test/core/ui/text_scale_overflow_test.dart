@@ -3,9 +3,17 @@ import 'package:aichat/core/locale/languages.dart';
 import 'package:aichat/core/ui/paper/paper_status_views.dart';
 import 'package:aichat/core/ui/paper/paper_theme.dart';
 import 'package:aichat/core/ui/paper/paper_widgets.dart';
+import 'package:aichat/domain/repositories/profile_repository.dart';
+import 'package:aichat/presentation/locale/locale_notifier.dart';
 import 'package:aichat/presentation/onboarding/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+final class _StubProfiles implements ProfileRepository {
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+}
 
 /// Overflow is silent in release — the yellow-and-black stripe is debug-only — so
 /// it ships as clipped or misaligned text. iOS lets a user scale text well past
@@ -56,6 +64,13 @@ void main() {
     }
     return errors;
   }
+
+  /// The onboarding steps read strings through [LocaleNotifier].
+  Widget withLocale(Widget app, String lang) =>
+      ChangeNotifierProvider<LocaleNotifier>(
+        create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: lang),
+        child: app,
+      );
 
   Widget wrap(Widget body, String lang) => MaterialApp(
     theme: PaperTheme.light,
@@ -111,28 +126,20 @@ void main() {
       expect(found, isEmpty, reason: 'at ${scale}x: $found');
     });
 
-    testWidgets('the longest intro slide fits at ${scale}x in every language', (
+    testWidgets('the welcome step fits at ${scale}x in every language', (
       tester,
     ) async {
-      // Slide 3 has the longest body in ko/ja and sits in a PageView, which
-      // gives it a fixed height and no slack.
+      // It sits in a PageView, which gives it a fixed height and no slack.
       final found = await overflowsAcrossLanguages(
         tester,
-        (lang) => wrap(
-          IntroSlide(
-            icon: Icons.menu_book_rounded,
-            title: AppStrings.of(lang, 'onboardingIntro3Title'),
-            body: AppStrings.of(lang, 'onboardingIntro3Body'),
-          ),
-          lang,
-        ),
+        (lang) => withLocale(wrap(const WelcomePage(), lang), lang),
         scale: scale,
       );
       expect(found, isEmpty, reason: 'at ${scale}x: $found');
     });
   }
 
-  testWidgets('an intro slide still centres when it fits', (tester) async {
+  testWidgets('the welcome step still centres when it fits', (tester) async {
     // Making it scrollable is what fixed the overflow, and inside a plain scroll
     // view the height is unbounded, so MainAxisAlignment.center would quietly
     // have become top alignment at ordinary text sizes.
@@ -141,24 +148,21 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: PaperTheme.light,
-        home: Scaffold(
-          body: IntroSlide(
-            icon: Icons.menu_book_rounded,
-            title: AppStrings.of('ko', 'onboardingIntro3Title'),
-            body: AppStrings.of('ko', 'onboardingIntro3Body'),
-          ),
+      withLocale(
+        MaterialApp(
+          theme: PaperTheme.light,
+          home: const Scaffold(body: WelcomePage()),
         ),
+        'ko',
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
 
     final titleTop = tester
-        .getRect(find.text(AppStrings.of('ko', 'onboardingIntro3Title')))
+        .getRect(find.text(AppStrings.of('ko', 'onboardingIntro1Title')))
         .top;
-    expect(titleTop, greaterThan(200),
-        reason: 'the slide is pinned to the top instead of centred');
+    expect(titleTop, greaterThan(150),
+        reason: 'the step is pinned to the top instead of centred');
   });
 
   testWidgets('the harness would actually notice an overflow', (tester) async {

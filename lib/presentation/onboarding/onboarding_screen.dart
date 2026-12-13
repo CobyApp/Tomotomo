@@ -33,10 +33,11 @@ import 'onboarding_notifier.dart';
 /// Single local user id (no auth).
 const String _localUserId = 'local';
 
-/// First-run flow. The app language is taken automatically from the device
-/// locale; the only question is which language to learn. An intro carousel
-/// plays while the on-device model downloads in the background; the user
-/// enters the app immediately and chat unlocks once the model is ready.
+/// First run, in four short steps: welcome → your name → the language to
+/// learn → your first friend. Navigation is by the buttons only (no swiping),
+/// so a step can't be skipped past its requirement, and system back steps back
+/// instead of leaving the app. The chat engine downloads in the background the
+/// whole time (or waits for Wi-Fi on mobile data).
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -47,76 +48,67 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pageController = PageController();
   int _page = 0;
-  String? _studyLanguage;
+  late String _studyLanguage;
   bool _saving = false;
 
-  // First-friend form (pre-filled from the built-in example for the chosen
-  // study language; fully editable before the user finishes onboarding).
-  final _nameController = TextEditingController();
-  final _taglineController = TextEditingController();
-  final _personaController = TextEditingController();
   // The learner's own name — saved to their profile so friends address them by
   // name from the very first message.
   final _myNameController = TextEditingController();
+  final _myNameFocus = FocusNode();
+
+  // First friend: a packaged example for the chosen study language. Only the
+  // name, photo and level are asked here; personality and speech style come
+  // from the example and can be changed later on the friend's screen.
+  final _nameController = TextEditingController();
+  String _tagline = '';
+  String _persona = '';
   String _level = 'beginner';
   String? _avatarPath;
   String? _prefillLang;
-
-  /// True once the user has changed the first-friend form themselves.
-  bool _userEditedFriendForm = false;
-
-  /// Suppresses [_userEditedFriendForm] while the prefill writes the fields.
-  bool _applyingPrefill = false;
   bool _pickingAvatar = false;
+
+  /// True once the user renamed the friend; switching language keeps it.
+  bool _userRenamedFriend = false;
+  bool _applyingPrefill = false;
 
   /// On mobile data the chat-engine download waits for Wi-Fi instead of
   /// starting on its own (it is ~2.6 GB).
   bool _waitingForWifi = false;
   StreamSubscription<bool>? _wifiSub;
 
-  /// Notification permission is asked once, when the user moves past the
-  /// slide that says "we'll let you know when it's done", not on first paint.
+  /// Notification permission is asked once, when the user leaves the welcome
+  /// step (which says the engine downloads), not on first paint.
   bool _askedNotifications = false;
 
-  static const _introCount = 3;
-  // intro slides + profile (your name) + language pick + first-friend page.
-  int get _profilePageIndex => _introCount;
-  int get _pageCount => _introCount + 3;
-  bool get _onLastPage => _page == _pageCount - 1;
+  static const _welcomePage = 0;
+  static const _namePage = 1;
+  static const _friendPage = 3; // after the language step (2)
+  static const _pageCount = 4;
+  bool get _onLastPage => _page == _friendPage;
 
-  /// Gate the profile page (needs your name) and the final friend page (needs
-  /// the friend's name). A study language is always pre-selected.
-  bool get _nextBlocked {
-    if (_page == _profilePageIndex) {
-      return _myNameController.text.trim().isEmpty;
-    }
-    if (_onLastPage) return _nameController.text.trim().isEmpty;
-    return false;
-  }
+  bool get _nextBlocked => switch (_page) {
+    _namePage => _myNameController.text.trim().isEmpty,
+    _friendPage => _nameController.text.trim().isEmpty,
+    _ => false,
+  };
 
   @override
   void initState() {
     super.initState();
-    // Pre-select the study language from the device locale so the language
-    // page opens with a choice already highlighted and paging never dead-ends.
-    _studyLanguage = normalizeLang(
-      WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+    _studyLanguage = defaultStudyLanguage(
+      normalizeLang(
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+      ),
     );
-    // Re-evaluate the Next/Start button as the name fields are edited.
     void rebuild() {
       if (mounted) setState(() {});
     }
 
-    _nameController.addListener(rebuild);
     _myNameController.addListener(rebuild);
-    // A change the prefill did not make means the user typed it.
-    void markEdited() {
-      if (!_applyingPrefill) _userEditedFriendForm = true;
-    }
-
-    _nameController.addListener(markEdited);
-    _taglineController.addListener(markEdited);
-    _personaController.addListener(markEdited);
+    _nameController.addListener(rebuild);
+    _nameController.addListener(() {
+      if (!_applyingPrefill) _userRenamedFriend = true;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_bootstrap());
     });
@@ -127,9 +119,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _wifiSub?.cancel();
     _pageController.dispose();
     _nameController.dispose();
-    _taglineController.dispose();
-    _personaController.dispose();
     _myNameController.dispose();
+    _myNameFocus.dispose();
     super.dispose();
   }
 
@@ -186,63 +177,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  void _next() {
-    // Close the keyboard before paging: the name step's keyboard otherwise
-    // stays up and covers the language cards on the next page.
+  void _goTo(int page) {
     FocusScope.of(context).unfocus();
-    // Leaving the privacy slide, which promises a "done" notification.
-    if (_page == _introCount - 1) _maybeAskNotifications();
+    setState(() => _page = page);
+    if (page == _friendPage) _prefillFirstFriend();
+    _pageController
+        .animateToPage(
+          page,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        )
+        .then((_) {
+          // Land on the name step ready to type.
+          if (mounted && _page == _namePage) _myNameFocus.requestFocus();
+        });
+  }
+
+  void _next() {
+    if (_nextBlocked || _saving) return;
+    if (_page == _welcomePage) _maybeAskNotifications();
     if (_onLastPage) {
+      FocusScope.of(context).unfocus();
       unawaited(_finish());
       return;
     }
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOut,
-    );
+    _goTo(_page + 1);
   }
 
   void _back() {
-    FocusScope.of(context).unfocus();
-    _pageController.previousPage(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOut,
-    );
+    if (_page == 0 || _saving) return;
+    _goTo(_page - 1);
   }
 
-  /// Pre-fills the first-friend form with the packaged example that matches the
-  /// chosen study language. Runs when the user lands on the friend page (and
-  /// again if they go back and switch languages).
+  /// Fills the first friend from the packaged example for the chosen study
+  /// language. Runs on arriving at the friend step, and again if the user went
+  /// back and picked another language. A name the user typed is kept.
   ///
-  /// The personality memo follows the APP UI language (an English-UI user must
-  /// be able to read and edit it). The tagline and the speech-style example
-  /// phrases are in the friend's language: the tagline is the friend's own
-  /// line on their card, and in the UI language it was frozen in whatever
-  /// language the device had at onboarding — an English line on a Japanese
-  /// friend once the app was switched to Korean.
+  /// The personality memo follows the app UI language (an English-UI user must
+  /// be able to read and edit it later); the tagline and speech-style phrases
+  /// are in the friend's language — the tagline is the friend's own line.
   void _prefillFirstFriend() {
     final lang = _studyLanguage;
-    if (lang == null || _prefillLang == lang) return;
+    if (_prefillLang == lang) return;
     final match = characters.where((c) => c.friendLanguage == lang);
     if (match.isEmpty) return;
     final c = match.first;
-    // Never overwrite what the user typed. Going back to change the study
-    // language ran this again and unconditionally replaced the name, tagline and
-    // persona, so naming a friend and rewriting their memo then switching
-    // language silently discarded all of it.
-    if (_userEditedFriendForm) {
-      setState(() => _prefillLang = lang);
-      return;
+    if (!_userRenamedFriend) {
+      _applyingPrefill = true;
+      _nameController.text = c.name;
+      _applyingPrefill = false;
     }
-    _applyingPrefill = true;
-    _nameController.text = c.name;
-    _taglineController.text = AppStrings.of(lang, 'tplTagline_$lang');
-    _personaController.text = [
-      context.trRead('tplPersona_$lang'),
-      c.speechStyle.trim(),
-    ].where((s) => s.isNotEmpty).join('\n');
-    _applyingPrefill = false;
     setState(() {
+      _tagline = AppStrings.of(lang, 'tplTagline_$lang');
+      _persona = [
+        context.trRead('tplPersona_$lang'),
+        c.speechStyle.trim(),
+      ].where((s) => s.isNotEmpty).join('\n');
       _level = c.level;
       _prefillLang = lang;
     });
@@ -307,7 +297,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish() async {
     final lang = _studyLanguage;
     final name = _nameController.text.trim();
-    if (lang == null || name.isEmpty || _saving) return;
+    if (name.isEmpty || _saving) return;
     setState(() => _saving = true);
     try {
       // Create the user's own first friend from the (pre-filled, editable)
@@ -315,8 +305,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final repo = context.read<CharacterRecordRepository>();
       final profileRepo = context.read<ProfileRepository>();
       final friendLanguage = context.read<FriendLanguageNotifier>();
-      final tagline = _taglineController.text.trim();
-      final persona = _personaController.text.trim();
+      final tagline = _tagline.trim();
+      final persona = _persona.trim();
       if (!_friendCreated) {
         await repo.createCharacter(
           CharacterRecord.draft(
@@ -372,117 +362,150 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.paper;
-    return PaperScaffold(
-      title: 'トモトモ',
-      useWordmark: true,
-      transparentBackground: false,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const BouncingScrollPhysics(),
-                onPageChanged: (i) {
-                  // A swipe away from a text field must close its keyboard too.
-                  FocusScope.of(context).unfocus();
-                  setState(() => _page = i);
-                  if (i == _pageCount - 1) _prefillFirstFriend();
-                },
-                children: [
-                  IntroSlide(
-                    assetImage: 'assets/images/app_icon.png',
-                    title: context.tr('onboardingIntro1Title'),
-                    body: context.tr('onboardingIntro1Body'),
-                  ),
-                  IntroSlide(
-                    icon: Icons.menu_book_rounded,
-                    title: context.tr('onboardingIntro2Title'),
-                    body: context.tr('onboardingIntro2Body'),
-                  ),
-                  IntroSlide(
-                    icon: Icons.lock_rounded,
-                    title: context.tr('onboardingIntro3Title'),
-                    body: context.tr('onboardingIntro3Body'),
-                  ),
-                  _ProfilePage(
-                    myNameController: _myNameController,
-                    onSubmitted: _nextBlocked ? null : _next,
-                  ),
-                  _StudyLanguagePage(
-                    selected: _studyLanguage,
-                    onSelected: (code) => setState(() => _studyLanguage = code),
-                  ),
-                  _FirstFriendPage(
-                    nameController: _nameController,
-                    taglineController: _taglineController,
-                    personaController: _personaController,
-                    level: _level,
-                    onLevel: (v) => setState(() => _level = v),
-                    avatarPath: _avatarPath,
-                    pickingAvatar: _pickingAvatar,
-                    onPickAvatar: _pickFirstFriendAvatar,
-                    onClearAvatar: () => setState(() => _avatarPath = null),
-                  ),
-                ],
-              ),
-            ),
-            _DownloadStatus(
-              waitingForWifi: _waitingForWifi,
-              onStarted: _stopWaitingForWifi,
-            ),
-            _Dots(
-              count: _pageCount,
-              index: _page,
-              color: p.coralDeep,
-              edge: p.cardEdge,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageH,
-                12,
-                AppSpacing.pageH,
-                16,
-              ),
-              child: _saving
-                  ? Center(child: PaperLoading(size: 9))
-                  : Row(
-                      children: [
-                        // Swiping back worked but nothing said so; a visible
-                        // way back to fix the name or the language.
-                        if (_page > 0) ...[
-                          IconButton(
-                            onPressed: _back,
-                            tooltip: context.tr('characterStepBack'),
-                            icon: Icon(
-                              Icons.arrow_back_rounded,
-                              color: p.inkSoft,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: PaperButton(
-                            label: _onLastPage
-                                ? context.tr('onboardingStart')
-                                : context.tr('onboardingNext'),
-                            icon: _onLastPage ? Icons.favorite_rounded : null,
-                            onPressed: _nextBlocked ? null : _next,
-                          ),
-                        ),
-                      ],
+    return PopScope(
+      // System back steps back through onboarding instead of closing the app.
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: PaperScaffold(
+        title: 'トモトモ',
+        useWordmark: true,
+        transparentBackground: false,
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (_page > 0)
+                _StepHeader(
+                  step: _page,
+                  total: _pageCount - 1,
+                  onBack: _saving ? null : _back,
+                ),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  // Buttons only: swiping skipped past the name requirement.
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    const WelcomePage(),
+                    _ProfilePage(
+                      myNameController: _myNameController,
+                      focusNode: _myNameFocus,
+                      onSubmitted: _next,
                     ),
-            ),
-          ],
+                    _StudyLanguagePage(
+                      selected: _studyLanguage,
+                      onSelected: (code) =>
+                          setState(() => _studyLanguage = code),
+                    ),
+                    _FirstFriendPage(
+                      nameController: _nameController,
+                      tagline: _tagline,
+                      level: _level,
+                      onLevel: (v) => setState(() => _level = v),
+                      avatarPath: _avatarPath,
+                      pickingAvatar: _pickingAvatar,
+                      onPickAvatar: _pickFirstFriendAvatar,
+                      onClearAvatar: () => setState(() => _avatarPath = null),
+                    ),
+                  ],
+                ),
+              ),
+              _DownloadStatus(
+                waitingForWifi: _waitingForWifi,
+                onStarted: _stopWaitingForWifi,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageH,
+                  6,
+                  AppSpacing.pageH,
+                  16,
+                ),
+                child: _saving
+                    ? SizedBox(
+                        height: 54,
+                        child: Center(child: PaperLoading(size: 9)),
+                      )
+                    : PaperButton(
+                        label: context.tr(switch (_page) {
+                          _welcomePage => 'onboardingStart',
+                          _friendPage => 'onboardingStartChat',
+                          _ => 'onboardingNext',
+                        }),
+                        icon: _onLastPage ? Icons.chat_bubble_rounded : null,
+                        onPressed: _nextBlocked ? null : _next,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The model download, shown under every onboarding page so the user can see
-/// it running while they set up; the same card the main screen uses.
+/// The study language to pre-select: not the one the user already speaks.
+/// トモトモ is Japanese-first, so Japanese unless the user is Japanese.
+@visibleForTesting
+String defaultStudyLanguage(String appLanguage) =>
+    appLanguage == 'ja' ? 'ko' : 'ja';
+
+/// Back arrow and "1 / 3" above steps 1–3.
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({
+    required this.step,
+    required this.total,
+    required this.onBack,
+  });
+
+  final int step;
+  final int total;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, AppSpacing.pageH, 0),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: onBack,
+            tooltip: context.tr('back'),
+            icon: Icon(Icons.arrow_back_rounded, color: p.ink),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: step / total),
+                duration: const Duration(milliseconds: 260),
+                builder: (context, v, _) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 5,
+                  color: p.coralDeep,
+                  backgroundColor: p.cardEdge,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '$step / $total',
+            style: TextStyle(
+              color: p.inkSoft,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DownloadStatus extends StatelessWidget {
   const _DownloadStatus({
     required this.waitingForWifi,
@@ -518,84 +541,61 @@ class _DownloadStatus extends StatelessWidget {
   }
 }
 
-/// One onboarding intro page. Public only so the text-scale overflow test can
-/// pump it: it lives in a height-constrained PageView, and a Column there has no
-/// slack to give when the user scales text up.
-class IntroSlide extends StatelessWidget {
-  const IntroSlide({
-    super.key,
-    this.icon,
-    this.assetImage,
-    required this.title,
-    required this.body,
-  });
-
-  final IconData? icon;
-  final String? assetImage;
-  final String title;
-  final String body;
+/// Step 0: what the app is, in one screen. Public so the text-scale overflow
+/// test can pump it at large sizes in every language.
+class WelcomePage extends StatelessWidget {
+  const WelcomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
     // Scrollable, because the PageView gives this a fixed height and a Column
-    // cannot shrink: at larger text sizes the longest slide overflowed, which is
-    // silent in release and ships as clipped text.
-    //
-    // The minimum height is the viewport, so the content still centres when it
-    // fits — inside a plain scroll view the height is unbounded and
-    // MainAxisAlignment.center silently becomes top alignment.
+    // cannot shrink at large text sizes. The minimum height is the viewport so
+    // the content still centres when it fits.
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, 8, 32, 8),
+        padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight - 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (assetImage != null)
-                Container(
-                  width: 104,
-                  height: 104,
+              Center(
+                child: Container(
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    // DecorationImage clips the image cleanly inside the border —
-                    // no corner bleed like a clipped child image has.
-                    image: DecorationImage(
-                      image: AssetImage(assetImage!),
+                    borderRadius: BorderRadius.circular(26),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/app_icon.png'),
                       fit: BoxFit.cover,
                     ),
                   ),
-                )
-              else
-                // A soft tinted circle with the accent glyph.
-                Container(
-                  width: 104,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    color: p.stampBlue,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 46, color: p.coralDeep),
                 ),
-              const SizedBox(height: 28),
+              ),
+              const SizedBox(height: 24),
               Text(
-                title,
+                context.tr('onboardingIntro1Title'),
                 textAlign: TextAlign.center,
                 style: cuteDisplay(
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: p.ink,
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: p.inkSoft,
-                  height: 1.55,
-                ),
+              const SizedBox(height: 32),
+              _Point(
+                icon: Icons.forum_rounded,
+                text: context.tr('onboardingPointChat'),
+              ),
+              _Point(
+                icon: Icons.bookmark_rounded,
+                text: context.tr('onboardingPointWords'),
+              ),
+              _Point(
+                icon: Icons.lock_rounded,
+                text: context.tr('onboardingPointPrivate'),
               ),
             ],
           ),
@@ -605,49 +605,166 @@ class IntroSlide extends StatelessWidget {
   }
 }
 
-class _StudyLanguagePage extends StatelessWidget {
-  const _StudyLanguagePage({required this.selected, required this.onSelected});
+class _Point extends StatelessWidget {
+  const _Point({required this.icon, required this.text});
 
-  final String? selected;
-  final ValueChanged<String> onSelected;
+  final IconData icon;
+  final String text;
 
-  static const _languages = kSupportedLanguageList;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: p.stampBlue,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: p.coralDeep),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 15,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A step's title and one line under it.
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: cuteDisplay(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: p.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.45),
+        ),
+      ],
+    );
+  }
+}
+
+const _stepPadding = EdgeInsets.fromLTRB(
+  AppSpacing.pageH,
+  20,
+  AppSpacing.pageH,
+  AppSpacing.pageBottom,
+);
+
+/// Step 1: what friends should call the learner.
+class _ProfilePage extends StatelessWidget {
+  const _ProfilePage({
+    required this.myNameController,
+    required this.focusNode,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController myNameController;
+  final FocusNode focusNode;
+  final VoidCallback onSubmitted;
 
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.pageH,
-        AppSpacing.pageTop,
-        AppSpacing.pageH,
-        AppSpacing.pageBottom,
-      ),
+      padding: _stepPadding,
       children: [
-        Text(
-          context.tr('onboardingStudyTitle'),
-          style: cuteDisplay(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+        _StepTitle(
+          title: context.tr('onboardingProfileTitle'),
+          subtitle: context.tr('onboardingProfileSubtitle'),
+        ),
+        const SizedBox(height: 28),
+        TextField(
+          controller: myNameController,
+          focusNode: focusNode,
+          textCapitalization: TextCapitalization.words,
+          // The only field: Return moves on once a name is entered.
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) {
+            if (myNameController.text.trim().isNotEmpty) {
+              onSubmitted();
+            } else {
+              FocusScope.of(context).unfocus();
+            }
+          },
+          style: TextStyle(
             color: p.ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+          decoration: paperInputDecoration(
+            context,
+            hintText: context.tr('onboardingYourNameHint'),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          context.tr('onboardingStudySubtitle'),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.4),
+      ],
+    );
+  }
+}
+
+/// Step 2: the language to learn.
+class _StudyLanguagePage extends StatelessWidget {
+  const _StudyLanguagePage({required this.selected, required this.onSelected});
+
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: _stepPadding,
+      children: [
+        _StepTitle(
+          title: context.tr('onboardingStudyTitle'),
+          subtitle: context.tr('onboardingStudySubtitle'),
         ),
-        const SizedBox(height: 20),
-        for (final code in _languages) ...[
+        const SizedBox(height: 22),
+        for (final code in kSupportedLanguageList) ...[
           _LangCard(
             symbol: _stampSymbol(code),
             label: languageEndonym(code),
             selected: selected == code,
             onTap: () => onSelected(code),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
         ],
       ],
     );
@@ -684,7 +801,7 @@ class _LangCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
           color: selected ? selectedFill : p.card,
           borderRadius: BorderRadius.circular(PaperRadii.card),
@@ -733,105 +850,12 @@ class _LangCard extends StatelessWidget {
   }
 }
 
-/// Profile step: the learner's own name (saved to their profile so friends
-/// greet them by name). Kept separate from the friend-creation step.
-class _ProfilePage extends StatelessWidget {
-  const _ProfilePage({required this.myNameController, this.onSubmitted});
-
-  final TextEditingController myNameController;
-
-  /// Advances to the next page; null while the name is still empty.
-  final VoidCallback? onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.paper;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.pageH,
-        AppSpacing.pageTop,
-        AppSpacing.pageH,
-        AppSpacing.pageBottom,
-      ),
-      children: [
-        Text(
-          context.tr('onboardingProfileTitle'),
-          style: cuteDisplay(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: p.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.tr('onboardingProfileSubtitle'),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.4),
-        ),
-        const SizedBox(height: 28),
-        // Decorative only — the app never shows a user avatar, so onboarding
-        // asks for the name and nothing else.
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: p.stampBlue,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.waving_hand_rounded,
-              size: 44,
-              color: p.coralDeep,
-            ),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-          child: Text(
-            context.tr('onboardingYourName'),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: p.inkSoft,
-            ),
-          ),
-        ),
-        TextField(
-          controller: myNameController,
-          textCapitalization: TextCapitalization.words,
-          // The only field on this step: Return moves on to the next page
-          // once a name is entered, and just closes the keyboard otherwise.
-          textInputAction: TextInputAction.next,
-          onSubmitted: (_) {
-            final next = onSubmitted;
-            if (next != null && myNameController.text.trim().isNotEmpty) {
-              next();
-            } else {
-              FocusScope.of(context).unfocus();
-            }
-          },
-          style: TextStyle(color: p.ink, fontSize: 15),
-          decoration: paperInputDecoration(
-            context,
-            hintText: context.tr('onboardingYourNameHint'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The final onboarding step: the user's own first friend, pre-filled with a
-/// packaged example for the chosen study language and fully editable.
+/// Step 3: meet the first friend. Name, photo and level only; the rest comes
+/// from the example and is edited later on the friend's screen.
 class _FirstFriendPage extends StatelessWidget {
   const _FirstFriendPage({
     required this.nameController,
-    required this.taglineController,
-    required this.personaController,
+    required this.tagline,
     required this.level,
     required this.onLevel,
     required this.avatarPath,
@@ -841,8 +865,7 @@ class _FirstFriendPage extends StatelessWidget {
   });
 
   final TextEditingController nameController;
-  final TextEditingController taglineController;
-  final TextEditingController personaController;
+  final String tagline;
   final String level;
   final ValueChanged<String> onLevel;
   final String? avatarPath;
@@ -862,120 +885,111 @@ class _FirstFriendPage extends StatelessWidget {
     final p = context.paper;
     final hasAvatar = avatarPath != null && avatarPath!.isNotEmpty;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.pageH,
-        AppSpacing.pageTop,
-        AppSpacing.pageH,
-        AppSpacing.pageBottom,
-      ),
+      padding: _stepPadding,
       children: [
-        Text(
-          context.tr('onboardingFriendTitle'),
-          style: cuteDisplay(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: p.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.tr('onboardingFriendSubtitle'),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.4),
+        _StepTitle(
+          title: context.tr('onboardingFriendTitle'),
+          subtitle: context.tr('onboardingFriendSubtitle'),
         ),
         const SizedBox(height: 20),
-        // Avatar: plain-person default; tap to add a photo.
-        Center(
-          child: GestureDetector(
-            onTap: pickingAvatar ? null : onPickAvatar,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 104,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasAvatar ? null : p.stampBlue,
-                    image: hasAvatar
-                        ? DecorationImage(
-                            image: FileImage(File(avatarPath!)),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
-                  ),
-                  child: pickingAvatar
-                      ? const Center(child: PaperLoading(size: 8))
-                      : hasAvatar
-                      ? null
-                      // The initial avatar the friend list will show.
-                      : ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: nameController,
-                          builder: (context, value, _) =>
-                              value.text.trim().isEmpty
-                              ? Center(
-                                  child: Icon(
-                                    Icons.person_rounded,
-                                    size: 52,
-                                    color: p.coralDeep,
-                                  ),
-                                )
-                              : FriendAvatar(name: value.text, size: 104),
+        PaperCard(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          child: Column(
+            children: [
+              GestureDetector(
+                onTap: pickingAvatar ? null : onPickAvatar,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      height: 96,
+                      child: pickingAvatar
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: p.stampBlue,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Center(child: PaperLoading(size: 8)),
+                            )
+                          : hasAvatar
+                          ? CircleAvatar(
+                              backgroundImage: FileImage(File(avatarPath!)),
+                            )
+                          // The initial avatar the friend list will show.
+                          : ValueListenableBuilder<TextEditingValue>(
+                              valueListenable: nameController,
+                              builder: (context, value, _) =>
+                                  FriendAvatar(name: value.text, size: 96),
+                            ),
+                    ),
+                    Positioned(
+                      bottom: -2,
+                      right: -2,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: p.coralDeep,
+                          border: Border.all(color: p.card, width: 2.5),
                         ),
+                        child: Icon(
+                          Icons.camera_alt_rounded,
+                          size: 15,
+                          color: paperOnAccent(context),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Positioned(
-                  bottom: -2,
-                  right: -2,
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: p.coralDeep,
-                      border: Border.all(color: p.paperBg, width: 2.5),
-                    ),
-                    child: Icon(
-                      Icons.camera_alt_rounded,
-                      size: 16,
-                      color: paperOnAccent(context),
-                    ),
-                  ),
+              ),
+              if (hasAvatar)
+                TextButton(
+                  onPressed: onClearAvatar,
+                  style: TextButton.styleFrom(foregroundColor: p.inkSoft),
+                  child: Text(context.tr('characterRemoveAvatar')),
+                )
+              else
+                const SizedBox(height: 16),
+              TextField(
+                controller: nameController,
+                textAlign: TextAlign.center,
+                textInputAction: TextInputAction.done,
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: paperInputDecoration(
+                  context,
+                  hintText: context.tr('name'),
+                ),
+              ),
+              if (tagline.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                // The friend's own line, in their language.
+                Text(
+                  tagline,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.inkSoft, fontSize: 14, height: 1.4),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+          child: Text(
+            context.tr('levelSectionTitle'),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: p.ink,
             ),
           ),
         ),
-        if (hasAvatar)
-          Center(
-            child: TextButton(
-              onPressed: onClearAvatar,
-              style: TextButton.styleFrom(foregroundColor: p.inkSoft),
-              child: Text(context.tr('characterRemoveAvatar')),
-            ),
-          )
-        else
-          const SizedBox(height: 18),
-        _label(context, context.tr('name')),
-        _field(context, controller: nameController),
-        const SizedBox(height: 16),
-        _label(context, context.tr('characterTaglineLabel')),
-        _field(
-          context,
-          controller: taglineController,
-          hint: context.tr('characterTaglineHint'),
-        ),
-        const SizedBox(height: 16),
-        _label(context, context.tr('characterMemo')),
-        _field(
-          context,
-          controller: personaController,
-          hint: context.tr('characterMemoHint'),
-          maxLines: 4,
-          minLines: 3,
-        ),
-        const SizedBox(height: 20),
-        _label(context, context.tr('levelSectionTitle')),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -988,71 +1002,6 @@ class _FirstFriendPage extends StatelessWidget {
               ),
           ],
         ),
-      ],
-    );
-  }
-
-  Widget _label(BuildContext context, String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: context.paper.inkSoft,
-        ),
-      ),
-    );
-  }
-
-  Widget _field(
-    BuildContext context, {
-    required TextEditingController controller,
-    String? hint,
-    int? maxLines = 1,
-    int? minLines,
-  }) {
-    final p = context.paper;
-    return TextField(
-      controller: controller,
-      maxLines: maxLines,
-      minLines: minLines,
-      style: TextStyle(color: p.ink, fontSize: 15),
-      decoration: paperInputDecoration(context, hintText: hint),
-    );
-  }
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({
-    required this.count,
-    required this.index,
-    required this.color,
-    required this.edge,
-  });
-
-  final int count;
-  final int index;
-  final Color color;
-  final Color edge;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == index ? 20 : 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: i == index ? color : edge,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
       ],
     );
   }
