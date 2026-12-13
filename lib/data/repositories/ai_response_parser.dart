@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'dart:convert';
 
 import '../../domain/entities/character.dart';
@@ -53,9 +54,50 @@ String? _extractJsonStringValue(String s, String key) {
           continue;
       }
     }
-    if (c == '"') break;
+    if (c == '"' && _closesString(s, i)) break;
     out.write(c);
     i++;
+  }
+  return out.toString();
+}
+
+/// Whether the `"` at [i] in [s] ends a JSON string: only when what follows
+/// (after spaces) is JSON structure — `,` `}` `]` `:` — or the end.
+bool _closesString(String s, int i) {
+  var j = i + 1;
+  while (j < s.length && ' \t\r\n'.contains(s[j])) {
+    j++;
+  }
+  return j >= s.length || ',}]:'.contains(s[j]);
+}
+
+/// Escapes double quotes that a model left raw inside JSON string values, e.g.
+/// `{"meaning_en":"Means "movie"; ..."}` → `... "Means \"movie\"; ..."`.
+/// Text outside strings and already-escaped quotes are left alone.
+@visibleForTesting
+String repairInnerQuotes(String s) {
+  final out = StringBuffer();
+  var inString = false;
+  for (var i = 0; i < s.length; i++) {
+    final c = s[i];
+    if (inString && c == r'\' && i + 1 < s.length) {
+      out
+        ..write(c)
+        ..write(s[i + 1]);
+      i++;
+      continue;
+    }
+    if (c == '"') {
+      if (!inString) {
+        inString = true;
+      } else if (_closesString(s, i)) {
+        inString = false;
+      } else {
+        out.write(r'\"');
+        continue;
+      }
+    }
+    out.write(c);
   }
   return out.toString();
 }
@@ -104,6 +146,20 @@ Map<String, dynamic> extractJsonObject(String raw) {
   if (start == -1) {
     if (s.isNotEmpty) return {'content': s};
     throw FormatException('No JSON object in response');
+  }
+
+  // Small models copy quotes into values unescaped ("Means "movie"; ...").
+  // That broke the whole object, and the fallback below keeps one word, so the
+  // word list collapsed to a single entry glossed "Means". Repair first.
+  final repaired = repairInnerQuotes(s);
+  if (repaired != s) {
+    final r = repaired.lastIndexOf('}');
+    if (r > start) {
+      try {
+        final decoded = json.decode(repaired.substring(start, r + 1));
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
   }
 
   Object? lastError;
