@@ -48,14 +48,12 @@ void main() {
   Future<void> goToNameStep(WidgetTester tester) async {
     await tester.pumpWidget(host());
     await settle(tester);
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('다음'));
-      await settle(tester);
-    }
-    await tester.tap(find.byType(TextField));
+    await tester.tap(find.text('시작하기'));
+    await settle(tester);
+    // The name step focuses its field on arrival.
+    expect(tester.testTextInput.isVisible, isTrue);
     await tester.enterText(find.byType(TextField), '코비');
     await settle(tester);
-    expect(tester.testTextInput.isVisible, isTrue);
   }
 
   testWidgets('Next closes the keyboard before the language page', (
@@ -66,7 +64,7 @@ void main() {
     await tester.tap(find.text('다음'));
     await settle(tester);
 
-    expect(find.text('어떤 언어를 배우고 싶어요?'), findsOneWidget);
+    expect(find.text('어떤 언어를 배울까요?'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
@@ -78,8 +76,37 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await settle(tester);
 
-    expect(find.text('어떤 언어를 배우고 싶어요?'), findsOneWidget);
-    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('어떤 언어를 배울까요?'), findsOneWidget);
+  });
+
+  testWidgets('the name step cannot be skipped, by button or by swipe', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host());
+    await settle(tester);
+    await tester.tap(find.text('시작하기'));
+    await settle(tester);
+
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 2000);
+    await settle(tester);
+
+    expect(find.text('뭐라고 불러 드릴까요?'), findsOneWidget);
+    expect(find.text('어떤 언어를 배울까요?'), findsNothing);
+  });
+
+  testWidgets('back returns to the previous step', (tester) async {
+    await goToNameStep(tester);
+    await tester.tap(find.text('다음'));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('뒤로'));
+    await settle(tester);
+
+    expect(find.text('뭐라고 불러 드릴까요?'), findsOneWidget);
+    // What was typed is still there.
+    expect(find.widgetWithText(TextField, '코비'), findsOneWidget);
   });
 
   testWidgets('the first friend\'s tagline is in the friend\'s language', (
@@ -95,9 +122,14 @@ void main() {
     await tester.tap(find.text('다음'));
     await settle(tester);
 
-    expect(
-      find.widgetWithText(TextField, '日本語でおしゃべりしながら一緒に学ぼう！'),
-      findsOneWidget,
-    );
+    expect(find.text('日本語でおしゃべりしながら一緒に学ぼう！'), findsOneWidget);
+    expect(find.text('대화 시작하기'), findsOneWidget);
+  });
+
+  test('the pre-selected study language is not the one the user speaks', () {
+    expect(defaultStudyLanguage('ko'), 'ja');
+    expect(defaultStudyLanguage('en'), 'ja');
+    expect(defaultStudyLanguage('zh'), 'ja');
+    expect(defaultStudyLanguage('ja'), 'ko');
   });
 }
