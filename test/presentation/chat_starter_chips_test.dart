@@ -22,7 +22,7 @@ void main() {
     final friend = characters.first;
     await tester.pumpWidget(
       ChangeNotifierProvider<LocaleNotifier>(
-        create: (_) => LocaleNotifier(_StubProfiles()),
+        create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
         child: MaterialApp(
           theme: PaperTheme.light,
           home: Scaffold(

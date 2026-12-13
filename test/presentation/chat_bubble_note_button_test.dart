@@ -18,7 +18,7 @@ final class _StubProfiles implements ProfileRepository {
 /// strings are asserted here; the other locales are covered by parity tests.
 void main() {
   Widget host({VoidCallback? onTap}) => ChangeNotifierProvider<LocaleNotifier>(
-    create: (_) => LocaleNotifier(_StubProfiles()),
+    create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
     child: MaterialApp(
       theme: PaperTheme.light,
       home: Scaffold(

@@ -7,8 +7,8 @@ void main() {
     expect(AppStrings.of('zh', 'tabChats'), '聊天');
   });
 
-  test('unknown language falls back to ko', () {
-    expect(AppStrings.of('fr', 'tabChats'), AppStrings.of('ko', 'tabChats'));
+  test('unknown language falls back to en', () {
+    expect(AppStrings.of('fr', 'tabChats'), AppStrings.of('en', 'tabChats'));
   });
 
   test('all four languages define the same non-empty keys', () {

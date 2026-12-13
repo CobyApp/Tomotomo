@@ -6,12 +6,12 @@ void main() {
     expect(kSupportedLanguages, {'ko', 'ja', 'en', 'zh'});
   });
 
-  test('normalizeLang keeps supported, falls back to ko', () {
+  test('normalizeLang keeps supported, falls back to en', () {
     expect(normalizeLang('en'), 'en');
     expect(normalizeLang('zh'), 'zh');
     expect(normalizeLang('zh-Hans'), 'zh');
-    expect(normalizeLang('fr'), 'ko');
-    expect(normalizeLang(null), 'ko');
+    expect(normalizeLang('fr'), 'en');
+    expect(normalizeLang(null), 'en');
   });
 
   test('readingSystemFor per friend language', () {

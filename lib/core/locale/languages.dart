@@ -10,15 +10,17 @@ const Set<String> kSupportedLanguages = {'ko', 'ja', 'en', 'zh'};
 const List<String> kSupportedLanguageList = ['ko', 'ja', 'en', 'zh'];
 
 /// Normalizes an arbitrary code to a supported one; defaults to `ko`.
+/// Anything unsupported (a French or German device, say) falls back to English,
+/// the language most such users can read; it used to fall back to Korean.
 String normalizeLang(String? code) {
-  if (code == null) return 'ko';
+  if (code == null) return 'en';
   final c = code.trim().toLowerCase();
   if (kSupportedLanguages.contains(c)) return c;
   if (c.startsWith('zh')) return 'zh';
   if (c.startsWith('ko')) return 'ko';
   if (c.startsWith('ja')) return 'ja';
   if (c.startsWith('en')) return 'en';
-  return 'ko';
+  return 'en';
 }
 
 /// The name of a language in its OWN script (endonym), for language pickers —

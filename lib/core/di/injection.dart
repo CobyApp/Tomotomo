@@ -70,7 +70,7 @@ PointsBalanceNotifier? pointsBalanceNotifier;
 /// Mirror of the user's chosen UI language, kept up to date by LocaleNotifier.
 /// Layers without a BuildContext (notifications) must localize with THIS, not
 /// the device locale — the two differ whenever the user picks a language.
-String appLanguageCode = 'ko';
+String appLanguageCode = 'en';
 late CharacterRecordRepository characterRecordRepository;
 late ThemeRepository themeRepository;
 late SavedExpressionRepository savedExpressionRepository;

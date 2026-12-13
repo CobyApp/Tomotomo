@@ -30,7 +30,7 @@ void main() {
       providers: [
         Provider<ProfileRepository>.value(value: _StubProfiles()),
         ChangeNotifierProvider<LocaleNotifier>(
-          create: (_) => LocaleNotifier(_StubProfiles()),
+          create: (_) => LocaleNotifier(_StubProfiles(), initialLanguage: 'ko'),
         ),
         ChangeNotifierProvider<OnDeviceModelManager>.value(value: models),
       ],
