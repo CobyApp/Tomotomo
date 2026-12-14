@@ -383,7 +383,7 @@ class AppStrings {
     'modelOptAppleDesc': 'iPhone에 들어 있는 Apple Intelligence로 대화해요. 받을 필요 없이 바로 쓸 수 있어요.',
     'modelOptNoDownload': '다운로드 없음',
     'modelAppleNotEnabled': '설정 > Apple Intelligence 및 Siri에서 켜면 바로 쓸 수 있어요.',
-    'modelAppleNotReady': 'iPhone이 Apple Intelligence를 준비하고 있어요. 잠시 후 다시 확인해 주세요.',
+    'modelAppleNotReady': 'iPhone이 Apple Intelligence 모델을 내려받고 있어요. Wi-Fi와 충전기에 연결해 두면 빨리 끝나요.',
     'modelAppleRecheck': '다시 확인',
     'modelOptRecommended': '추천',
     'chatMenuEditFriend': '친구 정보 수정',
@@ -394,7 +394,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': '지금까지 받은 부분은 지워지고, {name}(으)로 계속 대화해요.',
     'modelDlCancelConfirm': '멈추기',
     'onDeviceModelHeadlineReady': '친구와 대화할 엔진을 골라요',
-    'modelAppleUnavailable': '이 기기에서 지금은 Apple Intelligence를 쓸 수 없어요. 설정 > Apple Intelligence 및 Siri에서 켜져 있는지, 기기 언어를 지원하는지 확인해 주세요.',
+    'modelAppleNotReadyWaiting': 'iPhone이 준비를 마치면 자동으로 Apple Intelligence로 바뀌어요.',
   };
 
   static const Map<String, String> _ja = {
@@ -775,7 +775,7 @@ class AppStrings {
     'modelOptAppleDesc': 'iPhoneに入っているApple Intelligenceで会話します。ダウンロード不要ですぐ使えます。',
     'modelOptNoDownload': 'ダウンロード不要',
     'modelAppleNotEnabled': '設定 > Apple IntelligenceとSiri でオンにするとすぐ使えます。',
-    'modelAppleNotReady': 'iPhoneがApple Intelligenceを準備しています。しばらくしてからもう一度確認してください。',
+    'modelAppleNotReady': 'iPhoneがApple Intelligenceのモデルをダウンロード中です。Wi-Fiと充電につなぐと早く終わります。',
     'modelAppleRecheck': '再確認',
     'modelOptRecommended': 'おすすめ',
     'chatMenuEditFriend': '友だちの情報を編集',
@@ -786,7 +786,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': 'ここまでの分は消え、{name}で会話を続けます。',
     'modelDlCancelConfirm': '止める',
     'onDeviceModelHeadlineReady': '友だちと話すエンジンを選ぶ',
-    'modelAppleUnavailable': 'この端末では今、Apple Intelligenceを使えません。設定 > Apple IntelligenceとSiri でオンになっているか、言語に対応しているか確認してください。',
+    'modelAppleNotReadyWaiting': 'iPhoneの準備が終わると、自動でApple Intelligenceに切り替わります。',
   };
 
   static const Map<String, String> _en = {
@@ -1191,7 +1191,7 @@ class AppStrings {
     'modelOptAppleDesc': 'Chats with the Apple Intelligence built into your iPhone. Nothing to download; ready right away.',
     'modelOptNoDownload': 'No download',
     'modelAppleNotEnabled': 'Turn it on in Settings > Apple Intelligence & Siri to use it right away.',
-    'modelAppleNotReady': 'Your iPhone is still getting Apple Intelligence ready. Check again in a little while.',
+    'modelAppleNotReady': 'Your iPhone is downloading the Apple Intelligence model. It finishes faster on Wi-Fi and while charging.',
     'modelAppleRecheck': 'Check again',
     'modelOptRecommended': 'Recommended',
     'chatMenuEditFriend': 'Edit friend',
@@ -1202,7 +1202,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': 'What\'s been downloaded so far will be removed, and you\'ll keep chatting with {name}.',
     'modelDlCancelConfirm': 'Stop',
     'onDeviceModelHeadlineReady': 'Pick the engine your friends talk with',
-    'modelAppleUnavailable': 'Apple Intelligence can\'t be used on this device right now. Check Settings > Apple Intelligence & Siri, and that your device language is supported.',
+    'modelAppleNotReadyWaiting': 'Switches to Apple Intelligence by itself once your iPhone has it ready.',
   };
 
   static const Map<String, String> _zh = {
@@ -1585,7 +1585,7 @@ class AppStrings {
     'modelOptAppleDesc': '用 iPhone 内置的 Apple Intelligence 聊天。无需下载，立即可用。',
     'modelOptNoDownload': '无需下载',
     'modelAppleNotEnabled': '在“设置 > Apple 智能与 Siri”中开启后即可使用。',
-    'modelAppleNotReady': 'iPhone 正在准备 Apple Intelligence，请稍后再查看。',
+    'modelAppleNotReady': 'iPhone 正在下载 Apple Intelligence 模型。连接 Wi-Fi 并充电会更快完成。',
     'modelAppleRecheck': '重新检查',
     'modelOptRecommended': '推荐',
     'chatMenuEditFriend': '编辑朋友信息',
@@ -1596,7 +1596,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': '已下载的部分会被删除，继续用 {name} 聊天。',
     'modelDlCancelConfirm': '停止',
     'onDeviceModelHeadlineReady': '选择和朋友聊天的引擎',
-    'modelAppleUnavailable': '这台设备目前无法使用 Apple Intelligence。请在 设置 > Apple 智能与 Siri 中确认已开启，并确认设备语言受支持。',
+    'modelAppleNotReadyWaiting': 'iPhone 准备好后会自动切换到 Apple Intelligence。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four

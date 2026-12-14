@@ -144,7 +144,12 @@ class _ModelCard extends StatelessWidget {
       // Off in Settings or still being prepared by iOS: check again, since
       // the user may have just turned it on.
       await manager.refreshAvailability();
-      if (!context.mounted || !manager.isInstalled(option.id)) return;
+      if (!context.mounted) return;
+      if (!manager.isInstalled(option.id)) {
+        // Switches by itself once iOS has it ready.
+        manager.wantApple();
+        return;
+      }
     }
     if (_selected) {
       // The selected model is missing or failed: tapping it gets it.
@@ -270,9 +275,9 @@ class _ModelCard extends StatelessWidget {
         icon: Icons.info_outline_rounded,
         color: p.inkSoft,
         text: context.tr(switch (AppleIntelligence.status) {
+          'notReady' when manager.appleWanted => 'modelAppleNotReadyWaiting',
           'notReady' => 'modelAppleNotReady',
           'failed' => 'modelAppleFailed',
-          'unavailable' => 'modelAppleUnavailable',
           _ => 'modelAppleNotEnabled',
         }),
         action: context.tr('modelAppleRecheck'),

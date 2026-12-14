@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../core/di/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,12 +14,52 @@ import 'on_device_ai_runtime.dart';
 import 'on_device_model_config.dart';
 import 'on_device_runtime_router.dart';
 
-class OnDeviceModelManager extends ChangeNotifier {
+class OnDeviceModelManager extends ChangeNotifier with WidgetsBindingObserver {
   OnDeviceModelManager(this._runtime) {
     final runtime = _runtime;
     if (runtime is OnDeviceRuntimeRouter) {
       runtime.onAppleUnavailable = _fallBackFromApple;
+      // Apple Intelligence becomes usable outside the app (turned on in
+      // Settings, model finished downloading): check again on return.
+      WidgetsBinding.instance.addObserver(this);
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _appleCouldTurnOn) {
+      unawaited(refreshAvailability());
+    }
+  }
+
+  static bool get _appleCouldTurnOn =>
+      AppleIntelligence.status == 'notEnabled' ||
+      AppleIntelligence.status == 'notReady';
+
+  /// The user tapped Apple Intelligence while iOS was not ready: switch to
+  /// it by itself once it is, rather than making them come back to tap.
+  bool _appleWanted = false;
+  bool get appleWanted => _appleWanted;
+  Timer? _applePoll;
+
+  void wantApple() {
+    _appleWanted = true;
+    _pollApple();
+    notifyListeners();
+  }
+
+  /// iOS gives no callback when its model finishes downloading; look every
+  /// 20 seconds while it is preparing and someone is waiting for it.
+  void _pollApple() {
+    _applePoll?.cancel();
+    if (!_appleCouldTurnOn) return;
+    _applePoll = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!_appleCouldTurnOn) {
+        _applePoll?.cancel();
+        return;
+      }
+      unawaited(refreshAvailability());
+    });
   }
 
   /// Apple Intelligence failed to run although iOS called it available.
@@ -206,6 +246,17 @@ class OnDeviceModelManager extends ChangeNotifier {
   Future<void> refreshAvailability() async {
     await AppleIntelligence.refreshStatus();
     await _refreshInstalled();
+    if (AppleIntelligence.isAvailable) {
+      _applePoll?.cancel();
+      // Asked for, or nothing else answers yet: use it now.
+      if (model.family != OnDeviceModelFamily.apple &&
+          (_appleWanted || !isReady) &&
+          _snapshot.phase != OnDeviceModelPhase.downloading) {
+        _appleWanted = false;
+        await selectModel(kAppleIntelligenceModel);
+        return;
+      }
+    }
     if (model.family == OnDeviceModelFamily.apple && isInstalled(model.id)) {
       _inUseReady = true;
       _setSnapshot(_inUseSnapshot);
@@ -462,6 +513,8 @@ class OnDeviceModelManager extends ChangeNotifier {
 
   @override
   void dispose() {
+    _applePoll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _runtime.dispose();
     super.dispose();
   }
