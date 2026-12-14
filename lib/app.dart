@@ -14,6 +14,7 @@ import 'domain/repositories/saved_expression_repository.dart';
 import 'data/celebrity_persona/celebrity_persona_suggester.dart';
 import 'data/chat_background/chat_background_store.dart';
 import 'data/on_device/on_device_model_manager.dart';
+import 'presentation/on_device/model_gate.dart';
 import 'presentation/main_shell/main_shell.dart';
 import 'presentation/locale/locale_notifier.dart';
 import 'presentation/locale/friend_language_notifier.dart';
@@ -131,9 +132,8 @@ class App extends StatelessWidget {
                 ),
               );
             },
-            // The on-device model downloads in the background (started during
-            // onboarding). We no longer block the whole app on it — the user
-            // onboards and enters immediately; chat unlocks once it's ready.
+            // Onboarding first, then the chat engine: the main screen opens
+            // only once the model is installed, since every friend needs it.
             home: Consumer<OnboardingNotifier>(
               builder: (context, onboarding, _) {
                 if (onboarding.isLoading) {
@@ -142,7 +142,7 @@ class App extends StatelessWidget {
                 if (onboarding.onboarded == false) {
                   return const OnboardingScreen();
                 }
-                return MainShell(initialTab: initialTab);
+                return ModelGate(child: MainShell(initialTab: initialTab));
               },
             ),
           );
@@ -165,3 +165,4 @@ class _OnboardingGateLoading extends StatelessWidget {
     );
   }
 }
+
