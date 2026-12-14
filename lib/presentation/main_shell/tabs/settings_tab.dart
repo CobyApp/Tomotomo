@@ -17,6 +17,8 @@ import '../../points/points_summary_card.dart';
 import '../../on_device/on_device_model_setup_screen.dart';
 import '../../../data/on_device/on_device_model_manager.dart';
 import '../../../domain/on_device/on_device_model_snapshot.dart';
+import '../../../data/voice/kokoro_voice_pack.dart';
+import '../../settings/voice_settings_screen.dart';
 
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key});
@@ -108,6 +110,23 @@ class SettingsTab extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+              ),
+              Consumer<KokoroVoicePack>(
+                builder: (context, pack, _) => AppSettingsNavTile(
+                  title: context.tr('voiceTitle'),
+                  subtitle: context.tr(switch (pack.phase) {
+                    VoicePackPhase.ready => 'voiceStatusKokoro',
+                    VoicePackPhase.downloading ||
+                    VoicePackPhase.extracting => 'voiceStatusDownloading',
+                    _ => 'voiceStatusPhone',
+                  }),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const VoiceSettingsScreen(),
+                    ),
+                  ),
                 ),
               ),
             ],

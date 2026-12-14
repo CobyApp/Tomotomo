@@ -164,7 +164,12 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
   }
 
   void _speak(String text, {bool slow = false}) =>
-      Speaker.instance.speak(text, widget.character.friendLanguage, slow: slow);
+      Speaker.instance.speak(
+        text,
+        widget.character.friendLanguage,
+        slow: slow,
+        friendId: widget.character.id,
+      );
 
   /// The message, with readings over the explained kanji words when on.
   Widget _messageText(String content, TextStyle style) {

@@ -23,6 +23,8 @@ import '../../data/rag/local_rag_retriever.dart';
 import '../../data/chat_background/chat_background_store.dart';
 import '../../presentation/points/points_balance_notifier.dart';
 import '../../data/celebrity_persona/celebrity_persona_suggester.dart';
+import '../../data/voice/kokoro_voice_pack.dart';
+import '../learning/speaker.dart';
 
 /// Registers app-wide dependencies. Single place for DI (Dependency Inversion).
 /// Optional runtime override keeps platform inference out of unit tests.
@@ -34,6 +36,8 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   rewardedAdService = RewardedAdService();
   onDeviceAiRuntime = aiRuntime ?? OnDeviceRuntimeRouter();
   onDeviceModelManager = OnDeviceModelManager(onDeviceAiRuntime);
+  voicePack = KokoroVoicePack();
+  Speaker.instance.voicePack = voicePack;
   savedExpressionRepository = SavedExpressionRepositoryImpl(Hive.box(HiveBoxes.wordbook));
   // Offline local RAG: feeds saved vocabulary + relevant past turns into replies.
   localRagRetriever = LocalRagRetriever(savedExpressionRepository, chatRepository);
@@ -61,6 +65,7 @@ late LocalPointsRepositoryImpl localPointsRepository;
 late RewardedAdService rewardedAdService;
 late OnDeviceAiRuntime onDeviceAiRuntime;
 late OnDeviceModelManager onDeviceModelManager;
+late KokoroVoicePack voicePack;
 late AiChatRepository aiChatRepository;
 late ProfileRepository profileRepository;
 
