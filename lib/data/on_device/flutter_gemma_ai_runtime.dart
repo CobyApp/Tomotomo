@@ -24,6 +24,12 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
   @override
   String? get activeBackend => _activeBackend;
 
+  static ModelType get _modelType =>
+      switch (OnDeviceModelConfig.current.family) {
+        OnDeviceModelFamily.gemma4 => ModelType.gemma4,
+        OnDeviceModelFamily.qwen => ModelType.qwen,
+      };
+
   @override
   Future<void> initialize() async {
     FlutterGemma.logLevel = GemmaLogLevel.none;
@@ -63,7 +69,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     }
     try {
       await FlutterGemma.installModel(
-            modelType: ModelType.gemma4,
+            modelType: _modelType,
             fileType: ModelFileType.litertlm,
           )
           .fromNetwork(
@@ -208,7 +214,11 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     final model = await FlutterGemma.getActiveModel(
       maxTokens: maxTokens,
       preferredBackend: PreferredBackend.gpu,
-      enableSpeculativeDecoding: true,
+      // Multi-token prediction exists only in Gemma 4 files.
+      enableSpeculativeDecoding:
+          OnDeviceModelConfig.current.family == OnDeviceModelFamily.gemma4
+          ? true
+          : null,
       maxConcurrentSessions: 1,
     );
     _model = model;
@@ -260,7 +270,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
           topK: 40,
           topP: 0.95,
           tokenBuffer: 128,
-          modelType: ModelType.gemma4,
+          modelType: _modelType,
           systemInstruction: systemInstruction,
         );
         await chat.addQueryChunk(Message.text(text: prompt, isUser: true));

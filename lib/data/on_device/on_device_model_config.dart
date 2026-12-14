@@ -1,7 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// One downloadable chat model. Every option runs on the same engine
-/// (LiteRT-LM, Gemma 4 chat template), so only the file differs.
+/// Which chat template a model speaks. The runtime maps it to flutter_gemma's
+/// ModelType; on iOS the prompt is formatted by hand from it.
+enum OnDeviceModelFamily { gemma4, qwen }
+
+/// One downloadable chat model, all run by the same LiteRT-LM engine.
 class OnDeviceModelOption {
   const OnDeviceModelOption({
     required this.id,
@@ -12,9 +15,11 @@ class OnDeviceModelOption {
     required this.byteCount,
     required this.sha256,
     required this.downloadUri,
+    this.family = OnDeviceModelFamily.gemma4,
   });
 
   final String id;
+  final OnDeviceModelFamily family;
 
   /// Product name, the same in every language.
   final String name;
@@ -31,7 +36,26 @@ class OnDeviceModelOption {
   String get sizeGb => (byteCount / 1000000000).toStringAsFixed(1);
 }
 
+/// Shown lightest first. The default is not the first: see [kDefaultModelId].
 const kOnDeviceModels = <OnDeviceModelOption>[
+  // Ungated (Gemma 3 1B needs a Hugging Face login to download), multilingual,
+  // and under two thirds the size of E2B. Weaker at the study note's JSON, so
+  // offered for low-storage phones rather than as the default.
+  OnDeviceModelOption(
+    id: 'qwen2.5-1.5b',
+    name: 'Qwen2.5 1.5B',
+    descriptionKey: 'modelOptQwenDesc',
+    version: 'qwen2.5-1.5b-instruct-q8@60257f9',
+    fileName: 'Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm',
+    byteCount: 1597922856,
+    sha256: 'c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e',
+    downloadUri:
+        'https://huggingface.co/litert-community/'
+        'Qwen2.5-1.5B-Instruct/resolve/'
+        '60257f9f1d00ca1f24cc5ce3b829b4139be1ca2b/'
+        'Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm',
+    family: OnDeviceModelFamily.qwen,
+  ),
   OnDeviceModelOption(
     id: 'gemma-4-e2b',
     name: 'Gemma 4 E2B',
@@ -62,13 +86,18 @@ const kOnDeviceModels = <OnDeviceModelOption>[
   ),
 ];
 
-/// The model the app downloads and runs: the user's choice, else the first
-/// (lightest) option. Read everywhere through these getters, so switching it
+/// Gemma 4 E2B: what every install had before the choice existed, and the
+/// best balance of size and answer quality.
+const kDefaultModelId = 'gemma-4-e2b';
+
+/// The model the app downloads and runs: the user's choice, else
+/// [kDefaultModelId]. Read everywhere through these getters, so switching it
 /// switches the file the runtime looks for.
 abstract final class OnDeviceModelConfig {
   static const _prefKey = 'on_device_model_id';
 
-  static OnDeviceModelOption _current = kOnDeviceModels.first;
+  static OnDeviceModelOption _current = byId(kDefaultModelId);
+  static OnDeviceModelOption get defaultModel => byId(kDefaultModelId);
   static OnDeviceModelOption get current => _current;
 
   static String get version => _current.version;
@@ -80,11 +109,11 @@ abstract final class OnDeviceModelConfig {
 
   static OnDeviceModelOption byId(String? id) => kOnDeviceModels.firstWhere(
     (m) => m.id == id,
-    orElse: () => kOnDeviceModels.first,
+    orElse: () => kOnDeviceModels.firstWhere((m) => m.id == kDefaultModelId),
   );
 
   /// Restores the saved choice. Installs from before the choice existed have
-  /// nothing saved and keep the first option, which is the model they have.
+  /// nothing saved and keep the default, which is the model they have.
   static Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();

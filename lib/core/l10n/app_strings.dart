@@ -341,7 +341,7 @@ class AppStrings {
     'friendsAdd': '추가',
     'friendsTagNew': '새 친구',
     'modelChooseTitle': '모델 선택',
-    'modelOptE2bDesc': '가볍고 빨라요. 대부분의 폰에 추천해요.',
+    'modelOptE2bDesc': '크기와 대화 품질이 균형 잡혀 있어요. 대부분의 폰에 추천해요.',
     'modelOptE4bDesc': '더 자연스럽게 대화해요. 더 크고 느리며, 최신 폰에 맞아요.',
     'modelOptSize': '약 {size}GB',
     'modelOptInUse': '사용 중',
@@ -350,6 +350,7 @@ class AppStrings {
     'modelSwitchConfirm': '바꾸고 받기',
     'xPreviewSearching': '프로필을 찾는 중…',
     'xPreviewNotFound': '프로필을 찾지 못했어요. 아이디를 확인하거나 잠시 후 다시 해 주세요.',
+    'modelOptQwenDesc': '가장 가벼워요. 저장 공간이 부족할 때 좋지만, 대화와 학습 노트가 덜 정확할 수 있어요.',
   };
 
   static const Map<String, String> _ja = {
@@ -688,7 +689,7 @@ class AppStrings {
     'friendsAdd': '追加',
     'friendsTagNew': 'はじめまして',
     'modelChooseTitle': 'モデルを選ぶ',
-    'modelOptE2bDesc': '軽くて速いです。ほとんどのスマホにおすすめです。',
+    'modelOptE2bDesc': 'サイズと会話の質のバランスがよく、ほとんどのスマホにおすすめです。',
     'modelOptE4bDesc': 'より自然に話せます。大きめで遅く、新しいスマホ向けです。',
     'modelOptSize': '約{size}GB',
     'modelOptInUse': '使用中',
@@ -697,6 +698,7 @@ class AppStrings {
     'modelSwitchConfirm': '切り替えてダウンロード',
     'xPreviewSearching': 'プロフィールを探しています…',
     'xPreviewNotFound': 'プロフィールが見つかりませんでした。IDを確かめるか、少したってからもう一度試してください。',
+    'modelOptQwenDesc': 'いちばん軽いです。容量が少ないときに向いていますが、会話や学習ノートの精度は下がることがあります。',
   };
 
   static const Map<String, String> _en = {
@@ -1059,7 +1061,7 @@ class AppStrings {
     'friendsAdd': 'Add',
     'friendsTagNew': 'New friend',
     'modelChooseTitle': 'Choose a model',
-    'modelOptE2bDesc': 'Light and fast. Recommended for most phones.',
+    'modelOptE2bDesc': 'A good balance of size and chat quality. Recommended for most phones.',
     'modelOptE4bDesc': 'Chats more naturally. Bigger and slower; best on recent phones.',
     'modelOptSize': 'About {size}GB',
     'modelOptInUse': 'In use',
@@ -1068,6 +1070,7 @@ class AppStrings {
     'modelSwitchConfirm': 'Switch and download',
     'xPreviewSearching': 'Looking up the profile…',
     'xPreviewNotFound': 'Couldn\'t find that profile. Check the handle, or try again in a moment.',
+    'modelOptQwenDesc': 'The lightest. Good when space is tight, but chats and study notes may be less accurate.',
   };
 
   static const Map<String, String> _zh = {
@@ -1408,7 +1411,7 @@ class AppStrings {
     'friendsAdd': '添加',
     'friendsTagNew': '新朋友',
     'modelChooseTitle': '选择模型',
-    'modelOptE2bDesc': '轻巧快速，推荐大多数手机使用。',
+    'modelOptE2bDesc': '大小与对话质量平衡，推荐大多数手机使用。',
     'modelOptE4bDesc': '对话更自然。体积更大、速度更慢，适合较新的手机。',
     'modelOptSize': '约 {size}GB',
     'modelOptInUse': '使用中',
@@ -1417,6 +1420,7 @@ class AppStrings {
     'modelSwitchConfirm': '切换并下载',
     'xPreviewSearching': '正在查找主页…',
     'xPreviewNotFound': '没有找到这个主页。请检查账号，或稍后再试。',
+    'modelOptQwenDesc': '最轻巧。适合存储空间不足时使用，但对话和学习笔记可能不够准确。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
