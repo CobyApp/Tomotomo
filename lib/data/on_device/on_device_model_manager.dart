@@ -42,10 +42,59 @@ class OnDeviceModelManager extends ChangeNotifier with WidgetsBindingObserver {
   bool get appleWanted => _appleWanted;
   Timer? _applePoll;
 
+  static const _appleWantedKey = 'apple_intelligence_wanted';
+
   void wantApple() {
-    _appleWanted = true;
+    _setAppleWanted(true);
     _pollApple();
     notifyListeners();
+  }
+
+  void _setAppleWanted(bool value) {
+    _appleWanted = value;
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((p) => p.setBool(_appleWantedKey, value))
+          .catchError((_) => false),
+    );
+  }
+
+  /// Apple Intelligence was chosen but iOS is not ready with it (still
+  /// downloading its model, or turned off): answer with a downloaded engine
+  /// meanwhile and come back to Apple by itself once iOS has it.
+  Future<void> _waitForAppleIfNeeded() async {
+    var wanted = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      wanted = prefs.getBool(_appleWantedKey) ?? false;
+    } catch (_) {}
+    final chosenApple =
+        OnDeviceModelConfig.current.family == OnDeviceModelFamily.apple;
+    if (AppleIntelligence.isAvailable) {
+      // It became ready while the app was closed: switch now.
+      if (wanted) {
+        _setAppleWanted(false);
+        if (!chosenApple) {
+          await OnDeviceModelConfig.select(kAppleIntelligenceModel);
+        }
+      }
+      return;
+    }
+    if (!chosenApple && !wanted) return;
+    if (!_appleCouldTurnOn) {
+      // This phone cannot run it after all: stop waiting.
+      if (wanted) _setAppleWanted(false);
+      return;
+    }
+    _appleWanted = true;
+    if (!wanted) _setAppleWanted(true);
+    if (chosenApple) {
+      final have = OnDeviceModelConfig.byPreference
+          .where((o) => o.needsDownload && isInstalled(o.id))
+          .firstOrNull;
+      if (have != null) await OnDeviceModelConfig.select(have);
+    }
+    _pollApple();
   }
 
   /// iOS gives no callback when its model finishes downloading; look every
@@ -177,8 +226,9 @@ class OnDeviceModelManager extends ChangeNotifier with WidgetsBindingObserver {
       await OnDeviceModelConfig.load();
       await _runtime.initialize();
       await _deleteRetiredModels();
-      var installed = await _runtime.isModelInstalled();
       await _refreshInstalled();
+      await _waitForAppleIfNeeded();
+      var installed = await _runtime.isModelInstalled();
       if (!installed && !OnDeviceModelConfig.hasSavedChoice) {
         // Nothing chosen yet, so the recommended model was assumed; an
         // install from before the choice existed has another one already.
@@ -252,7 +302,7 @@ class OnDeviceModelManager extends ChangeNotifier with WidgetsBindingObserver {
       if (model.family != OnDeviceModelFamily.apple &&
           (_appleWanted || !isReady) &&
           _snapshot.phase != OnDeviceModelPhase.downloading) {
-        _appleWanted = false;
+        _setAppleWanted(false);
         await selectModel(kAppleIntelligenceModel);
         return;
       }
@@ -417,6 +467,11 @@ class OnDeviceModelManager extends ChangeNotifier with WidgetsBindingObserver {
   /// downloads (the caller starts it), and the switch happens when it is
   /// done. Any other download in progress stops.
   Future<void> selectModel(OnDeviceModelOption option) async {
+    if (option.family != OnDeviceModelFamily.apple && _appleWanted) {
+      // Picked another engine: stop waiting for Apple Intelligence.
+      _applePoll?.cancel();
+      _setAppleWanted(false);
+    }
     if (option.id == model.id) return;
     final wasDownloading =
         _snapshot.phase == OnDeviceModelPhase.downloading ||

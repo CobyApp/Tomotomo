@@ -395,6 +395,11 @@ class AppStrings {
     'modelDlCancelConfirm': '멈추기',
     'onDeviceModelHeadlineReady': '친구와 대화할 엔진을 골라요',
     'modelAppleNotReadyWaiting': 'iPhone이 준비를 마치면 자동으로 Apple Intelligence로 바뀌어요.',
+    'modelDlApplePreparing': 'Apple Intelligence를 준비하고 있어요',
+    'modelDlAppleOff': 'Apple Intelligence가 꺼져 있어요',
+    'modelDlAppleOrOther': '준비되면 바로 대화돼요 · 다른 엔진도 고를 수 있어요',
+    'modelDlPickEngine': '엔진 고르기',
+    'chatModelAppleWaiting': 'iPhone이 Apple Intelligence를 준비하면 대화할 수 있어요. 눌러서 다른 엔진을 고를 수도 있어요.',
   };
 
   static const Map<String, String> _ja = {
@@ -787,6 +792,11 @@ class AppStrings {
     'modelDlCancelConfirm': '止める',
     'onDeviceModelHeadlineReady': '友だちと話すエンジンを選ぶ',
     'modelAppleNotReadyWaiting': 'iPhoneの準備が終わると、自動でApple Intelligenceに切り替わります。',
+    'modelDlApplePreparing': 'Apple Intelligenceを準備しています',
+    'modelDlAppleOff': 'Apple Intelligenceがオフです',
+    'modelDlAppleOrOther': '準備ができたらすぐ話せます · 別のエンジンも選べます',
+    'modelDlPickEngine': 'エンジンを選ぶ',
+    'chatModelAppleWaiting': 'iPhoneがApple Intelligenceを準備すると話せます。タップして別のエンジンも選べます。',
   };
 
   static const Map<String, String> _en = {
@@ -1203,6 +1213,11 @@ class AppStrings {
     'modelDlCancelConfirm': 'Stop',
     'onDeviceModelHeadlineReady': 'Pick the engine your friends talk with',
     'modelAppleNotReadyWaiting': 'Switches to Apple Intelligence by itself once your iPhone has it ready.',
+    'modelDlApplePreparing': 'Getting Apple Intelligence ready',
+    'modelDlAppleOff': 'Apple Intelligence is off',
+    'modelDlAppleOrOther': 'Chat as soon as it\'s ready · or pick another engine',
+    'modelDlPickEngine': 'Pick engine',
+    'chatModelAppleWaiting': 'You can chat once your iPhone has Apple Intelligence ready. Tap to pick another engine.',
   };
 
   static const Map<String, String> _zh = {
@@ -1597,6 +1612,11 @@ class AppStrings {
     'modelDlCancelConfirm': '停止',
     'onDeviceModelHeadlineReady': '选择和朋友聊天的引擎',
     'modelAppleNotReadyWaiting': 'iPhone 准备好后会自动切换到 Apple Intelligence。',
+    'modelDlApplePreparing': '正在准备 Apple Intelligence',
+    'modelDlAppleOff': 'Apple Intelligence 已关闭',
+    'modelDlAppleOrOther': '准备好后即可聊天 · 也可选择其他引擎',
+    'modelDlPickEngine': '选择引擎',
+    'chatModelAppleWaiting': 'iPhone 准备好 Apple Intelligence 后即可聊天。点击可选择其他引擎。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
