@@ -153,12 +153,12 @@ class AppStrings {
     'chatsRoomDeleted': '삭제했어요.',
     'chatsRoomDeleteFailed': '삭제하지 못했어요.',
     'characterImportFromXTitle': 'X 프로필로 만들기',
-    'characterImportFromXLead': 'X 프로필 링크를 넣으면 그 사람의 말투를 닮은 친구를 만들어 줘요.',
-    'characterImportFromXHint': 'x.com/아이디',
+    'characterImportFromXLead': 'X 아이디나 프로필 링크를 넣으면 그 사람을 찾아 보여줘요. 맞는 사람인지 확인하고 가져오세요.',
+    'characterImportFromXHint': '@아이디 또는 x.com/아이디',
     'characterImportFromXButton': '가져오기',
     'characterImportFromXDone': '친구를 준비했어요. 내용을 확인하고 저장해 주세요.',
     'characterImportFromXError': '가져오지 못했어요. 링크를 확인하고 다시 시도해 주세요.',
-    'characterImportFromXUrlRequired': 'X 프로필 URL을 입력해 주세요.',
+    'characterImportFromXUrlRequired': 'X 아이디나 프로필 링크를 입력해 주세요.',
     'characterImportFromXLegal':
         '공개된 글만 참고해요. 학습용 가상 친구라서 실제 인물과 다른 표현이 섞일 수 있어요.',
     'charactersEdit': '수정',
@@ -348,6 +348,8 @@ class AppStrings {
     'modelSwitchTitle': '{name}(으)로 바꿀까요?',
     'modelSwitchBody': '지금 대화 엔진을 지우고 {name}을(를) 새로 받아요. 약 {size}GB예요. 대화 기록과 단어장은 그대로예요.',
     'modelSwitchConfirm': '바꾸고 받기',
+    'xPreviewSearching': '프로필을 찾는 중…',
+    'xPreviewNotFound': '프로필을 찾지 못했어요. 아이디를 확인하거나 잠시 후 다시 해 주세요.',
   };
 
   static const Map<String, String> _ja = {
@@ -500,12 +502,12 @@ class AppStrings {
     'chatsRoomDeleted': '削除しました。',
     'chatsRoomDeleteFailed': '削除できませんでした。',
     'characterImportFromXTitle': 'Xのプロフィールから作る',
-    'characterImportFromXLead': 'Xのプロフィールリンクを入れると、その人の話し方に似た友だちを作ります。',
-    'characterImportFromXHint': 'x.com/ユーザー名',
+    'characterImportFromXLead': 'XのIDかプロフィールのリンクを入れると、その人を探して表示します。本人か確かめてから取り込んでください。',
+    'characterImportFromXHint': '@ID または x.com/ID',
     'characterImportFromXButton': '取り込む',
     'characterImportFromXDone': '友だちを用意しました。内容を確認してから保存してください。',
     'characterImportFromXError': '読み込みに失敗しました。',
-    'characterImportFromXUrlRequired': 'XのプロフィールURLを入力してください。',
+    'characterImportFromXUrlRequired': 'XのIDかプロフィールのリンクを入力してください。',
     'characterImportFromXLegal': '公開テキストのみ利用します。学習用の架空ペルソナであり、実在の人物とは無関係な表現が含まれる場合があります。',
     'charactersEdit': '編集',
     'charactersDelete': '削除',
@@ -693,6 +695,8 @@ class AppStrings {
     'modelSwitchTitle': '{name}に切り替えますか？',
     'modelSwitchBody': 'いまの会話エンジンを削除して、{name}を新しくダウンロードします。約{size}GBです。会話の記録と単語帳はそのまま残ります。',
     'modelSwitchConfirm': '切り替えてダウンロード',
+    'xPreviewSearching': 'プロフィールを探しています…',
+    'xPreviewNotFound': 'プロフィールが見つかりませんでした。IDを確かめるか、少したってからもう一度試してください。',
   };
 
   static const Map<String, String> _en = {
@@ -852,13 +856,13 @@ class AppStrings {
     'chatsRoomDeleteFailed': "Couldn't delete.",
     'characterImportFromXTitle': 'Make one from an X profile',
     'characterImportFromXLead':
-        'Paste an X profile link and we\'ll make a friend who talks like them.',
-    'characterImportFromXHint': 'x.com/username',
+        'Enter an X handle or profile link and we\'ll find who it is. Check it\'s the right person, then import.',
+    'characterImportFromXHint': '@handle or x.com/handle',
     'characterImportFromXButton': 'Import',
     'characterImportFromXDone':
         'Your friend is ready. Review the details, then save.',
     'characterImportFromXError': 'Import failed.',
-    'characterImportFromXUrlRequired': 'Please enter an X profile URL.',
+    'characterImportFromXUrlRequired': 'Enter an X handle or profile link.',
     'characterImportFromXLegal':
         'Only public page text is used. This is a fictional persona for learning purposes and may include expressions unrelated to the real person.',
     'charactersEdit': 'Edit',
@@ -1062,6 +1066,8 @@ class AppStrings {
     'modelSwitchTitle': 'Switch to {name}?',
     'modelSwitchBody': 'This removes the current chat engine and downloads {name}, about {size}GB. Your chats and word book stay as they are.',
     'modelSwitchConfirm': 'Switch and download',
+    'xPreviewSearching': 'Looking up the profile…',
+    'xPreviewNotFound': 'Couldn\'t find that profile. Check the handle, or try again in a moment.',
   };
 
   static const Map<String, String> _zh = {
@@ -1213,12 +1219,12 @@ class AppStrings {
     'chatsRoomDeleted': '已删除。',
     'chatsRoomDeleteFailed': '删除失败。',
     'characterImportFromXTitle': '用 X 个人主页创建',
-    'characterImportFromXLead': '粘贴 X 个人主页链接，就能创建一个说话风格像对方的朋友。',
-    'characterImportFromXHint': 'x.com/用户名',
+    'characterImportFromXLead': '输入 X 账号或主页链接，我们会找到这个人并显示出来。确认是对的人后再导入。',
+    'characterImportFromXHint': '@账号 或 x.com/账号',
     'characterImportFromXButton': '导入',
     'characterImportFromXDone': '朋友已准备好。请确认内容后保存。',
     'characterImportFromXError': '导入失败。',
-    'characterImportFromXUrlRequired': '请输入X资料的URL。',
+    'characterImportFromXUrlRequired': '请输入 X 账号或主页链接。',
     'characterImportFromXLegal':
         '仅使用公开页面文本。这是用于学习的虚构人设，可能包含与真实人物无关的表达。',
     'charactersEdit': '编辑',
@@ -1409,6 +1415,8 @@ class AppStrings {
     'modelSwitchTitle': '切换到 {name}？',
     'modelSwitchBody': '将删除当前的对话引擎并下载 {name}，约 {size}GB。聊天记录和单词本都会保留。',
     'modelSwitchConfirm': '切换并下载',
+    'xPreviewSearching': '正在查找主页…',
+    'xPreviewNotFound': '没有找到这个主页。请检查账号，或稍后再试。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
