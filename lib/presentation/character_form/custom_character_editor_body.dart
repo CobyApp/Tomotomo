@@ -17,6 +17,7 @@ import '../../../core/ui/paper/friend_avatar.dart';
 import '../../../core/ui/paper/paper_tokens.dart';
 import '../../../core/ui/paper/paper_loading.dart';
 import '../../../core/ui/paper/paper_widgets.dart';
+import '../../../core/x_profile/x_profile_reader.dart';
 import '../../../data/celebrity_persona/celebrity_persona_suggester.dart';
 import '../../../domain/entities/character_record.dart';
 import '../../../domain/repositories/character_record_repository.dart';
@@ -115,6 +116,37 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
   bool _importUrlBusy = false;
   String? _error;
 
+  /// Who the typed handle or link belongs to. Import waits for it, so points
+  /// are never spent on a mistyped handle or the wrong person.
+  final _xReader = XProfileReader();
+  XProfilePreview? _xPreview;
+  bool _xLookingUp = false;
+  bool _xNotFound = false;
+  Timer? _xDebounce;
+  int _xLookupSeq = 0;
+
+  void _onXInputChanged(String value) {
+    _xDebounce?.cancel();
+    final seq = ++_xLookupSeq;
+    final valid = XProfileReader.normalizeXUrl(value) != null;
+    setState(() {
+      _xPreview = null;
+      _xNotFound = false;
+      _xLookingUp = valid;
+      _error = null;
+    });
+    if (!valid) return;
+    _xDebounce = Timer(const Duration(milliseconds: 600), () async {
+      final preview = await _xReader.fetchPreview(value);
+      if (!mounted || seq != _xLookupSeq) return;
+      setState(() {
+        _xPreview = preview;
+        _xNotFound = preview == null;
+        _xLookingUp = false;
+      });
+    });
+  }
+
   /// The error banner is the first child of a long ListView while the save
   /// button is the last, so setting it from the bottom of the form put the only
   /// feedback off-screen — tapping Create with an empty name looked like the
@@ -180,6 +212,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     _taglineController.dispose();
     _memoController.dispose();
     _xUrlController.dispose();
+    _xDebounce?.cancel();
     super.dispose();
   }
 
@@ -238,6 +271,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       _setError(context.trRead('characterImportFromXUrlRequired'));
       return;
     }
+    if (_xPreview == null) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _error = null;
@@ -535,16 +569,24 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                 ),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
+                onChanged: _onXInputChanged,
                 // The keyboard's Return did nothing here, so the only way to
                 // submit a pasted URL was to reach for the button.
                 textInputAction: TextInputAction.go,
                 onSubmitted: (_) => _importPersonaFromXUrl(),
               ),
+              if (_xLookingUp || _xNotFound || _xPreview != null) ...[
+                const SizedBox(height: 12),
+                _XPreviewCard(
+                  preview: _xPreview,
+                  lookingUp: _xLookingUp,
+                ),
+              ],
               const SizedBox(height: 14),
               PaperButton(
                 icon: Icons.auto_fix_high_rounded,
                 label: context.tr('characterImportFromXButton'),
-                onPressed: _importPersonaFromXUrl,
+                onPressed: _xPreview == null ? null : _importPersonaFromXUrl,
                 busy: _importUrlBusy,
                 costPoints: 10,
               ),
@@ -1030,6 +1072,105 @@ class _SectionCard extends StatelessWidget {
           const SizedBox(height: 14),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// The profile the typed handle points at, or the searching / not-found line.
+class _XPreviewCard extends StatelessWidget {
+  const _XPreviewCard({required this.preview, required this.lookingUp});
+
+  final XProfilePreview? preview;
+  final bool lookingUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    final x = preview;
+    final Widget body;
+    if (lookingUp) {
+      body = Row(
+        children: [
+          PaperLoading(size: 7),
+          const SizedBox(width: 10),
+          Text(
+            context.tr('xPreviewSearching'),
+            style: TextStyle(color: p.inkSoft, fontSize: 14),
+          ),
+        ],
+      );
+    } else if (x == null) {
+      body = Row(
+        children: [
+          Icon(Icons.person_off_outlined, size: 20, color: p.inkSoft),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.tr('xPreviewNotFound'),
+              style: TextStyle(color: p.inkSoft, fontSize: 14, height: 1.4),
+            ),
+          ),
+        ],
+      );
+    } else {
+      final name = x.name.isEmpty ? '@${x.handle}' : x.name;
+      body = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FriendAvatar(
+            name: name,
+            size: 52,
+            image: x.avatarUrl == null ? null : NetworkImage(x.avatarUrl!),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink,
+                  ),
+                ),
+                Text(
+                  '@${x.handle}',
+                  style: TextStyle(fontSize: 13, color: p.inkSoft),
+                ),
+                if (x.bio.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    x.bio,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, height: 1.4, color: p.ink),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.check_circle_rounded, color: p.coralDeep, size: 22),
+        ],
+      );
+    }
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(PaperRadii.card),
+          border: Border.all(
+            color: x != null && !lookingUp ? p.coralDeep : p.cardEdge,
+          ),
+        ),
+        child: body,
       ),
     );
   }
