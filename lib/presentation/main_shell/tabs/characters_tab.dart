@@ -28,6 +28,7 @@ import '../../chat/chat_screen.dart';
 import '../../character_form/create_character_screen.dart';
 import '../../character_form/edit_character_screen.dart';
 import '../../locale/l10n_context.dart';
+import '../../../core/storage/app_image_path.dart';
 
 /// Friends and their conversations in one messenger-style list: each row shows
 /// the friend with the last message and its time, most recent chat first.
@@ -141,7 +142,7 @@ class CharactersTabState extends State<CharactersTab>
     if (url == null || url.isEmpty) return null;
     if (url.startsWith('http')) return NetworkImage(url);
     if (url.startsWith('assets/')) return AssetImage(url);
-    return FileImage(File(url));
+    return FileImage(File(AppImagePath.resolve(url)));
   }
 
   /// Friends with a conversation first, most recent first; the rest after, in

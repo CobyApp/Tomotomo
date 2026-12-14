@@ -44,18 +44,20 @@ void main() {
     expect(abandonedBg.existsSync(), isFalse);
   });
 
-  test('an empty reference set means everything goes — the caller must guard',
-      () async {
-    // Documents the sharp edge that makes pruneOrphanImagesAtStartup abort when
-    // the boxes are not all open: with no references collected, this is "delete
-    // all of the user's photos".
-    await write(avatars, 'avatar_1.jpg');
-    final removed = await pruneOrphanImages(
-      directories: [avatars, backgrounds],
-      referenced: const {},
-    );
-    expect(removed, 1);
-  });
+  test(
+    'an empty reference set means everything goes — the caller must guard',
+    () async {
+      // Documents the sharp edge that makes pruneOrphanImagesAtStartup abort when
+      // the boxes are not all open: with no references collected, this is "delete
+      // all of the user's photos".
+      await write(avatars, 'avatar_1.jpg');
+      final removed = await pruneOrphanImages(
+        directories: [avatars, backgrounds],
+        referenced: const {},
+      );
+      expect(removed, 1);
+    },
+  );
 
   test('a missing directory is not an error', () async {
     final never = Directory('${root.path}/nope');

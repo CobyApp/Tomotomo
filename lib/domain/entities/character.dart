@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/locale/languages.dart';
 import 'character_record.dart';
+import '../../core/storage/app_image_path.dart';
 
 class CharacterTrait {
   final String trait;
@@ -105,7 +106,8 @@ class Character {
 
   /// True for a photo the user picked, which is stored as an absolute path under
   /// the app's Documents directory.
-  bool get isFileImage => imagePath.startsWith('/');
+  bool get isFileImage =>
+      imagePath.startsWith('/') || AppImagePath.managedKey(imagePath) != null;
 
   ImageProvider get imageProvider => isNetworkImage
       ? NetworkImage(imagePath)
@@ -116,7 +118,7 @@ class Character {
       // the person-glyph fallback never took over either. The Friends tab got it
       // right, which is why the photo appeared there and nowhere else.
       : isFileImage
-      ? FileImage(File(imagePath))
+      ? FileImage(File(AppImagePath.resolve(imagePath)))
       : AssetImage(imagePath) as ImageProvider;
 
   /// Builds a chat character from a locally stored custom character record.

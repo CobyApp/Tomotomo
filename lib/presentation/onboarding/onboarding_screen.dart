@@ -30,6 +30,7 @@ import '../on_device/model_download_banner.dart';
 import '../on_device/start_model_download.dart';
 import '../locale/locale_notifier.dart';
 import 'onboarding_notifier.dart';
+import '../../core/storage/app_image_path.dart';
 
 /// Single local user id (no auth).
 const String _localUserId = 'local';
@@ -915,7 +916,9 @@ class _FirstFriendPage extends StatelessWidget {
                             )
                           : hasAvatar
                           ? CircleAvatar(
-                              backgroundImage: FileImage(File(avatarPath!)),
+                              backgroundImage: FileImage(
+                                File(AppImagePath.resolve(avatarPath!)),
+                              ),
                             )
                           // The initial avatar the friend list will show.
                           : ValueListenableBuilder<TextEditingValue>(
