@@ -29,7 +29,7 @@ final class _Runtime implements OnDeviceAiRuntime {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => OnDeviceModelConfig.select(kOnDeviceModels.first));
+  tearDown(() => OnDeviceModelConfig.select(OnDeviceModelConfig.defaultModel));
 
   test('installs from before the choice keep the model they have', () async {
     await OnDeviceModelConfig.load();
@@ -53,7 +53,7 @@ void main() {
     expect(OnDeviceModelConfig.sizeGb, '3.7');
 
     // A relaunch restores it.
-    await OnDeviceModelConfig.select(kOnDeviceModels.first);
+    await OnDeviceModelConfig.select(OnDeviceModelConfig.defaultModel);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('on_device_model_id', 'gemma-4-e4b');
     await OnDeviceModelConfig.load();
@@ -64,12 +64,22 @@ void main() {
     final runtime = _Runtime();
     final manager = OnDeviceModelManager(runtime);
     await manager.initialize();
-    await manager.selectModel(kOnDeviceModels.first);
+    await manager.selectModel(OnDeviceModelConfig.defaultModel);
     expect(runtime.deletes, 0);
     expect(manager.snapshot.phase, OnDeviceModelPhase.ready);
   });
 
-  test('every option points at a pinned Gemma 4 LiteRT-LM file', () {
+  test('the light model is listed first but is not the default', () {
+    expect(kOnDeviceModels.first.id, 'qwen2.5-1.5b');
+    expect(kOnDeviceModels.first.family, OnDeviceModelFamily.qwen);
+    expect(OnDeviceModelConfig.byId('unknown').id, 'gemma-4-e2b');
+    expect(
+      kOnDeviceModels.first.byteCount,
+      lessThan(OnDeviceModelConfig.defaultModel.byteCount),
+    );
+  });
+
+  test('every option points at a pinned LiteRT-LM file', () {
     for (final m in kOnDeviceModels) {
       expect(m.downloadUri, contains('/resolve/'));
       expect(m.downloadUri, endsWith(m.fileName));
