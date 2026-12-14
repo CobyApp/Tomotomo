@@ -8,6 +8,7 @@ import 'package:aichat/presentation/on_device/on_device_model_setup_screen.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final class _StubProfiles implements ProfileRepository {
   @override
@@ -37,6 +38,9 @@ final class _Runtime implements OnDeviceAiRuntime {
 /// After onboarding, the main screen used to open straight away while the
 /// chat engine was still missing; now it waits for the engine.
 void main() {
+  // The manager reads the saved model choice on initialize.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   Widget host(OnDeviceModelManager models) => MultiProvider(
     providers: [
       ChangeNotifierProvider<LocaleNotifier>(
