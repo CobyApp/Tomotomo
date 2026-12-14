@@ -205,12 +205,6 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
       children: [
         Row(
           children: [
-            Text(
-              context.tr('notebookStudyProgress'),
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: p.inkSoft),
-            ),
             const Spacer(),
             Text(
               '${_index + 1} / ${_cards.length}',
@@ -297,14 +291,6 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
               label: context.tr('notebookStudyReviewAll'),
               onPressed: _restart,
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                context.tr('notebookStudyClose'),
-                style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700),
-              ),
-            ),
           ],
         ),
       );
@@ -369,14 +355,6 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
               icon: Icons.shuffle_rounded,
               label: context.tr('notebookStudyRestart'),
               onPressed: _restart,
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                context.tr('notebookStudyClose'),
-                style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700),
-              ),
             ),
           ],
         ),
@@ -514,20 +492,6 @@ class _StudyCard extends StatelessWidget {
                   ),
                 ],
               ] else ...[
-                const SizedBox(height: 28),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.touch_app_rounded, size: 18, color: p.inkSoft),
-                    const SizedBox(width: 7),
-                    Text(
-                      context.tr('notebookStudyTapHint'),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: p.inkSoft),
-                    ),
-                  ],
-                ),
               ],
             ],
             ),

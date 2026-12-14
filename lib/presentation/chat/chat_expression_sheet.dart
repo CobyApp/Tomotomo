@@ -48,19 +48,21 @@ Future<void> showChatExpressionSheet(
     builder: (sheetContext) {
       final p = sheetContext.paper;
 
-      // Fill the full height allowed by useSafeArea (screen minus notch).
-      return FractionallySizedBox(
-        heightFactor: 1,
+      // As tall as the note, up to nearly full: a one-line note in a
+      // full-height sheet was mostly empty white.
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(sheetContext).size.height * 0.92,
+        ),
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: p.card,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border.all(color: p.cardEdge),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header: title on the left, a prominent on-brand sticker close
@@ -68,9 +70,7 @@ Future<void> showChatExpressionSheet(
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
                 decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: p.cardEdge),
-                  ),
+                  border: Border(bottom: BorderSide(color: p.cardEdge)),
                 ),
                 child: Row(
                   children: [
@@ -97,7 +97,7 @@ Future<void> showChatExpressionSheet(
                   ],
                 ),
               ),
-              Expanded(
+              Flexible(
                 child: _ExpressionSheetBody(
                   message: message,
                   character: character,
@@ -112,8 +112,6 @@ Future<void> showChatExpressionSheet(
     },
   );
 }
-
-
 
 class _ExpressionSheetBody extends StatefulWidget {
   final ChatMessage message;
@@ -165,11 +163,8 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
     await prefs.setBool(_furiganaKey, on);
   }
 
-  void _speak(String text, {bool slow = false}) => Speaker.instance.speak(
-    text,
-    widget.character.friendLanguage,
-    slow: slow,
-  );
+  void _speak(String text, {bool slow = false}) =>
+      Speaker.instance.speak(text, widget.character.friendLanguage, slow: slow);
 
   /// The message, with readings over the explained kanji words when on.
   Widget _messageText(String content, TextStyle style) {
@@ -311,22 +306,14 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
       color: p.ink,
       fontWeight: FontWeight.w500,
     );
-    final meaningStyle = TextStyle(
-      fontSize: 14,
-      height: 1.42,
-      color: p.ink,
-    );
+    final meaningStyle = TextStyle(fontSize: 14, height: 1.42, color: p.ink);
     final sectionLabelStyle = TextStyle(
       fontSize: 13,
       height: 1.2,
       fontWeight: FontWeight.w700,
       color: p.inkSoft,
     );
-    final sectionBodyStyle = TextStyle(
-      fontSize: 15,
-      height: 1.5,
-      color: p.ink,
-    );
+    final sectionBodyStyle = TextStyle(fontSize: 15, height: 1.5, color: p.ink);
     // Body text: the theme already supplies Pretendard, so these styles used to
     // carry `isKorean ? 'Pretendard' : null` branches where BOTH arms resolved
     // to Pretendard — a null family in a fresh TextStyle loses to the inherited
@@ -416,10 +403,7 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
           children: [
             const SizedBox(height: 4),
             if (showTranslation)
-              sectionBlock(
-                tr('expressionFullTranslationLabel'),
-                translation,
-              ),
+              sectionBlock(tr('expressionFullTranslationLabel'), translation),
             if (_effectiveVocabulary != null &&
                 _effectiveVocabulary!.isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -493,12 +477,12 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                           width: 44,
                           height: 44,
                           child: _savingIndices.contains(i)
-                              ? Center(
-                                  child: PaperLoading(size: 9),
-                                )
+                              ? Center(child: PaperLoading(size: 9))
                               : IconButton(
                                   tooltip: context.tr(
-                                    done ? 'wordSavedTooltip' : 'wordSaveTooltip',
+                                    done
+                                        ? 'wordSavedTooltip'
+                                        : 'wordSaveTooltip',
                                   ),
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
@@ -527,11 +511,7 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   tr('expressionMissingVocabulary'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: p.inkSoft,
-                  ),
+                  style: TextStyle(fontSize: 14, height: 1.4, color: p.inkSoft),
                 ),
               ),
           ],

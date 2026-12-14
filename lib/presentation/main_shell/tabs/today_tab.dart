@@ -15,6 +15,7 @@ import '../../../core/ui/paper/paper_widgets.dart';
 import '../../../core/widgets/on_app_resumed_mixin.dart';
 import '../../../domain/entities/character.dart';
 import '../../../domain/entities/character_record.dart';
+import '../../../domain/entities/saved_expression.dart';
 import '../../../domain/repositories/ai_chat_repository.dart';
 import '../../../domain/repositories/character_record_repository.dart';
 import '../../../domain/repositories/chat_repository.dart';
@@ -23,7 +24,9 @@ import '../../../domain/repositories/saved_expression_repository.dart';
 import '../../character_form/create_character_screen.dart';
 import '../../chat/chat_screen.dart';
 import '../../locale/l10n_context.dart';
+import '../../notebook/notebook_study_screen.dart';
 import '../../points/points_balance_notifier.dart';
+import '../../points/points_usage_screen.dart';
 
 /// Home: a greeting, this week's chat streak, a conversation topic for today
 /// with the friend talked to most recently, and the vocabulary to review. Built
@@ -47,6 +50,10 @@ class TodayTabState extends State<TodayTab>
   CharacterRecord? _friend;
   int _wordCount = 0;
   int _dueCount = 0;
+
+  /// The notebook with the most words due, which the review card opens.
+  String? _dueLang;
+  List<SavedExpression> _dueItems = const [];
   bool _loaded = false;
 
   void reloadFromTabSelection() => unawaited(_load());
@@ -86,10 +93,19 @@ class TodayTabState extends State<TodayTab>
       final now = DateTime.now();
       var count = 0;
       var due = 0;
+      String? dueLang;
+      var dueItems = const <SavedExpression>[];
+      var mostDue = 0;
       for (final lang in kSupportedLanguages) {
         final items = await words.listForCurrentUser(notebookLang: lang);
         count += items.length;
-        due += items.where((e) => schedule.isDue(e.id, now)).length;
+        final langDue = items.where((e) => schedule.isDue(e.id, now)).length;
+        due += langDue;
+        if (langDue > mostDue) {
+          mostDue = langDue;
+          dueLang = lang;
+          dueItems = items;
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -98,6 +114,8 @@ class TodayTabState extends State<TodayTab>
         _friend = friend;
         _wordCount = count;
         _dueCount = due;
+        _dueLang = dueLang;
+        _dueItems = dueItems;
         _loaded = true;
       });
     } catch (e) {
@@ -145,22 +163,28 @@ class TodayTabState extends State<TodayTab>
           AppSpacing.pageBottom,
         ),
         children: [
+          // Greeting and balance share one line: the pill alone on its own
+          // row left an empty strip above the greeting.
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [_PointsPill()],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            name.isEmpty
-                ? context.tr('todayGreetingNoName')
-                : context.tr('todayGreeting', params: {'name': name}),
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              height: 1.25,
-              letterSpacing: -0.5,
-              color: p.ink,
-            ),
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  name.isEmpty
+                      ? context.tr('todayGreetingNoName')
+                      : context.tr('todayGreeting', params: {'name': name}),
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    letterSpacing: -0.5,
+                    color: p.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              _PointsPill(),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
@@ -184,7 +208,21 @@ class TodayTabState extends State<TodayTab>
             _WordsCard(
               count: _wordCount,
               due: _dueCount,
-              onTap: widget.onOpenVocabulary,
+              // "Review them with cards": open the cards, not the list.
+              onTap: _dueLang == null
+                  ? widget.onOpenVocabulary
+                  : () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NotebookStudyScreen(
+                            items: List<SavedExpression>.of(_dueItems),
+                            notebookLanguage: _dueLang!,
+                          ),
+                        ),
+                      );
+                      if (mounted) unawaited(_load());
+                    },
             ),
         ],
       ),
@@ -198,27 +236,39 @@ class _PointsPill extends StatelessWidget {
     final p = context.paper;
     final balance = context.watch<PointsBalanceNotifier>().balance;
     if (balance == null) return const SizedBox(height: 32);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: paperCardShadow(context),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.bolt_rounded, size: 16, color: p.coralDeep),
-          const SizedBox(width: 4),
-          Text(
-            '$balance P',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: p.ink,
-            ),
+    // Looks like a button, so it is one: what points are for and how to get
+    // more.
+    return Material(
+      color: p.card,
+      shape: const StadiumBorder(),
+      elevation: 0,
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const PointsUsageScreen()),
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(side: BorderSide(color: p.cardEdge)),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.bolt_rounded, size: 16, color: p.coralDeep),
+              const SizedBox(width: 4),
+              Text(
+                '$balance P',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: p.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -238,10 +288,15 @@ class _StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    final start = DateTime(today.year, today.month, today.day)
-        .subtract(Duration(days: today.weekday - 1));
+    final start = DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(Duration(days: today.weekday - 1));
     final week = List.generate(7, (i) => start.add(Duration(days: i)));
-    final weekCount = week.where((d) => ActivityLog.isActive(activeDays, d)).length;
+    final weekCount = week
+        .where((d) => ActivityLog.isActive(activeDays, d))
+        .length;
     final loc = Localizations.localeOf(context).toString();
     return PaperCard(
       child: Column(
@@ -275,7 +330,8 @@ class _StreakCard extends StatelessWidget {
                 _DayDot(
                   label: _weekdayShort(d, loc),
                   done: ActivityLog.isActive(activeDays, d),
-                  isToday: d.year == today.year &&
+                  isToday:
+                      d.year == today.year &&
                       d.month == today.month &&
                       d.day == today.day,
                 ),
@@ -300,7 +356,11 @@ class _StreakCard extends StatelessWidget {
 }
 
 class _DayDot extends StatelessWidget {
-  const _DayDot({required this.label, required this.done, required this.isToday});
+  const _DayDot({
+    required this.label,
+    required this.done,
+    required this.isToday,
+  });
 
   final String label;
   final bool done;
@@ -331,7 +391,11 @@ class _DayDot extends StatelessWidget {
                 : null,
           ),
           child: done
-              ? Icon(Icons.check_rounded, size: 18, color: paperOnAccent(context))
+              ? Icon(
+                  Icons.check_rounded,
+                  size: 18,
+                  color: paperOnAccent(context),
+                )
               : null,
         ),
       ],

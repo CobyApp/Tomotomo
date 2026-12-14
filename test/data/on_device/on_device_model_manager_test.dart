@@ -7,7 +7,6 @@ import 'package:aichat/data/on_device/on_device_model_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeRuntime implements OnDeviceAiRuntime {
-
   @override
   Future<bool> isOptionInstalled(OnDeviceModelOption option) async => installed;
 
@@ -105,18 +104,21 @@ void main() {
     expect(manager.snapshot.phase, OnDeviceModelPhase.notInstalled);
   });
 
-  test('a failed install clears download state and reports the error', () async {
-    final runtime = _FakeRuntime()..failInstall = true;
-    final manager = OnDeviceModelManager(runtime);
-    await manager.initialize();
+  test(
+    'a failed install clears download state and reports the error',
+    () async {
+      final runtime = _FakeRuntime()..failInstall = true;
+      final manager = OnDeviceModelManager(runtime);
+      await manager.initialize();
 
-    await manager.install();
+      await manager.install();
 
-    // The broken task must not survive: left behind it looks "live" next time
-    // and the download stays stuck forever.
-    expect(runtime.resetCount, 1);
-    expect(manager.snapshot.phase, OnDeviceModelPhase.error);
-  });
+      // The broken task must not survive: left behind it looks "live" next time
+      // and the download stays stuck forever.
+      expect(runtime.resetCount, 1);
+      expect(manager.snapshot.phase, OnDeviceModelPhase.error);
+    },
+  );
 
   test('retryInstall resets state and downloads again', () async {
     final runtime = _FakeRuntime()..failInstall = true;

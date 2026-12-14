@@ -127,9 +127,9 @@ class _ChatBackgroundPickerBodyState extends State<_ChatBackgroundPickerBody> {
       setState(() => _applying = false);
       // Without this the sheet just sat there: the user tapped Apply, the
       // background did not change, and nothing said why.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('commonSaveFailed'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.tr('commonSaveFailed'))));
       return;
     }
     if (!mounted) return;
@@ -177,9 +177,9 @@ class _ChatBackgroundPickerBodyState extends State<_ChatBackgroundPickerBody> {
                     backgroundColor: p.card,
                     side: BorderSide(color: p.cardEdge, width: 1.5),
                     textStyle: TextStyle(
-            fontFamily: bodyFontFamily(),
-            fontWeight: FontWeight.w700,
-          ),
+                      fontFamily: bodyFontFamily(),
+                      fontWeight: FontWeight.w700,
+                    ),
                     minimumSize: const Size.fromHeight(50),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),

@@ -6,12 +6,13 @@ import '../../core/ui/paper/paper_status_views.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/friend_avatar.dart';
-import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_dialog.dart';
 import '../../core/ui/paper/paper_bottom_sheet.dart';
 import '../../core/ui/paper/paper_widgets.dart';
 import '../../domain/entities/character.dart';
+import '../../domain/repositories/character_record_repository.dart';
 import '../../domain/repositories/chat_repository.dart';
+import '../character_form/edit_character_screen.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
 import '../../data/chat_background/chat_background.dart';
 import '../../data/chat_background/chat_background_presets.dart';
@@ -122,9 +123,36 @@ class _ChatScreenState extends State<ChatScreen>
             ),
             onLeaveRoom: (ctx) => _confirmLeaveRoom(ctx, viewModel),
             onOpenBackground: _openBackgroundPicker,
+            onEditFriend: _editFriend,
             onMessageCountChanged: _onMessageCountChanged,
           );
         },
+      ),
+    );
+  }
+
+  /// Edit this friend from the chat, which used to need a long-press on the
+  /// Friends list. A saved change reopens the room with the new name and
+  /// photo.
+  Future<void> _editFriend(BuildContext context) async {
+    final repo = context.read<CharacterRecordRepository>();
+    final record = await repo.getCharacter(widget.character.id);
+    if (record == null || !context.mounted) return;
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => EditCharacterScreen(record: record)),
+    );
+    if (updated != true || !mounted) return;
+    final fresh = await repo.getCharacter(widget.character.id);
+    if (fresh == null || !mounted) return;
+    await Navigator.pushReplacement(
+      this.context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          character: Character.fromRecord(fresh),
+          chatRepository: widget.chatRepository,
+          aiChatRepository: widget.aiChatRepository,
+        ),
       ),
     );
   }
@@ -237,8 +265,11 @@ class _ChatScreenContent extends StatelessWidget {
     required this.onReportRoom,
     required this.onLeaveRoom,
     required this.onOpenBackground,
+    required this.onEditFriend,
     required this.onMessageCountChanged,
   });
+
+  final Future<void> Function(BuildContext context) onEditFriend;
 
   /// Chat options as a reliable bottom sheet (background / report / leave).
   Future<void> _showChatOptions(BuildContext context) async {
@@ -247,6 +278,11 @@ class _ChatScreenContent extends StatelessWidget {
       builder: (sheetCtx) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          PaperSheetAction(
+            icon: Icons.edit_outlined,
+            label: sheetCtx.tr('chatMenuEditFriend'),
+            onTap: () => Navigator.of(sheetCtx).pop('edit'),
+          ),
           PaperSheetAction(
             icon: Icons.wallpaper_rounded,
             label: sheetCtx.tr('chatMenuBackground'),
@@ -269,6 +305,8 @@ class _ChatScreenContent extends StatelessWidget {
     );
     if (action == null || !context.mounted) return;
     switch (action) {
+      case 'edit':
+        await onEditFriend(context);
       case 'background':
         await onOpenBackground(context);
       case 'report':
@@ -456,6 +494,7 @@ class _ModelGateBar extends StatelessWidget {
         snapshot.phase == OnDeviceModelPhase.downloading ||
         snapshot.phase == OnDeviceModelPhase.finalizing;
     final pct = (snapshot.progress.clamp(0.0, 1.0) * 100).round();
+    final checking = snapshot.phase == OnDeviceModelPhase.checking;
     // `checking` is the install probe at cold start — a second or two during
     // which the model may well be present. Telling the user to go download it,
     // with the same wording as a genuinely missing model, sent people to Settings
@@ -473,7 +512,8 @@ class _ModelGateBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: InkWell(
-          onTap: downloading
+          // Downloading or checking: nothing to do yet, so not a button.
+          onTap: downloading || checking
               ? null
               : () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
@@ -488,17 +528,12 @@ class _ModelGateBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (downloading)
-                  // Intrinsic width of PaperLoading(size: s) is 4.2*s (3 dots +
-                  // 2 gaps): size 5 → 21px, fits. size 6 in an 18px box overflowed.
-                  SizedBox(
-                    width: 22,
-                    height: 18,
-                    child: Center(child: PaperLoading(size: 5)),
-                  )
-                else
+                // The bar above and the percentage say it is downloading;
+                // a spinner beside them was a third way of saying it.
+                if (!downloading && !checking) ...[
                   Icon(Icons.download_rounded, size: 18, color: p.coralDeep),
-                const SizedBox(width: 12),
+                  const SizedBox(width: 12),
+                ],
                 Expanded(
                   child: Text(
                     label,
@@ -509,7 +544,7 @@ class _ModelGateBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!downloading)
+                if (!downloading && !checking)
                   Icon(Icons.chevron_right_rounded, color: p.inkSoft),
               ],
             ),

@@ -1,3 +1,4 @@
+import '../../data/on_device/on_device_runtime_router.dart';
 import 'package:hive_ce/hive.dart';
 
 import '../ads/rewarded_ad_service.dart';
@@ -11,7 +12,6 @@ import '../../domain/repositories/theme_repository.dart';
 import '../../domain/repositories/saved_expression_repository.dart';
 import '../../data/repositories/local_chat_repository_impl.dart';
 import '../../data/repositories/litert_lm_ai_repository_impl.dart';
-import '../../data/on_device/flutter_gemma_ai_runtime.dart';
 import '../../data/on_device/on_device_ai_runtime.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../data/repositories/profile_repository_impl.dart';
@@ -32,7 +32,7 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   pointsRepository = pts;
   localPointsRepository = pts;
   rewardedAdService = RewardedAdService();
-  onDeviceAiRuntime = aiRuntime ?? FlutterGemmaAiRuntime();
+  onDeviceAiRuntime = aiRuntime ?? OnDeviceRuntimeRouter();
   onDeviceModelManager = OnDeviceModelManager(onDeviceAiRuntime);
   savedExpressionRepository = SavedExpressionRepositoryImpl(Hive.box(HiveBoxes.wordbook));
   // Offline local RAG: feeds saved vocabulary + relevant past turns into replies.

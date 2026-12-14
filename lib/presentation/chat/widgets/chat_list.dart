@@ -74,7 +74,8 @@ class _ChatListState extends State<ChatList> {
         final showExpression = message.role != 'user';
         // A real reply carries its study sheet; the canned error bubble does
         // not, and reading that aloud in the friend's voice would be odd.
-        final isReply = !isUser &&
+        final isReply =
+            !isUser &&
             ((message.lineTranslation?.trim().isNotEmpty ?? false) ||
                 (message.vocabulary?.isNotEmpty ?? false));
         // The friend's reply carries the suggestion for the message before it.
@@ -203,9 +204,11 @@ class _EmptyChat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
+    // Scrolls: with the keyboard up on a small phone the avatar, text and
+    // starters did not fit.
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -224,12 +227,16 @@ class _EmptyChat extends StatelessWidget {
                 color: p.ink,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr(canChat ? 'chatEmptyBody' : 'chatEmptyWaitingEngine'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, height: 1.45, color: p.inkSoft),
-            ),
+            // "Type a message below" only repeated the input's placeholder;
+            // the line is kept for what the user cannot see: the engine.
+            if (!canChat) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.tr('chatEmptyWaitingEngine'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, height: 1.45, color: p.inkSoft),
+              ),
+            ],
             if (onStarterSelected != null) ...[
               const SizedBox(height: 28),
               Text(
@@ -246,7 +253,9 @@ class _EmptyChat extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final phrase in starterPhrasesFor(character.friendLanguage))
+                  for (final phrase in starterPhrasesFor(
+                    character.friendLanguage,
+                  ))
                     _StarterChip(
                       label: phrase,
                       onTap: () => onStarterSelected!(phrase),

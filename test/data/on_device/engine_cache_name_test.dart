@@ -12,8 +12,11 @@ void main() {
       'gemma-4-E2B-it.litertlm.xnnpack_cache_1797177167_2588147712',
       'gemma-4-E2B-it.litertlm.mtp_drafter.xnnpack_cache_1797177167_2588147712',
     ]) {
-      expect(FlutterGemmaAiRuntime.isEngineCacheFor(name, model), isTrue,
-          reason: name);
+      expect(
+        FlutterGemmaAiRuntime.isEngineCacheFor(name, model),
+        isTrue,
+        reason: name,
+      );
     }
   });
 

@@ -181,6 +181,12 @@ Map<String, dynamic> extractJsonObject(String raw) {
   final recovered = _fallbackMapFromLooseJsonText(s);
   if (recovered != null) return recovered;
 
+  // A reply written as plain text followed by a broken object: the text is
+  // the reply. Better a reply without a study note (the repair pass may
+  // still add one) than no reply at all.
+  final lead = s.substring(0, start).trim();
+  if (lead.isNotEmpty) return {'content': lead};
+
   throw FormatException('No valid JSON object in response (${lastError ?? 'unknown'})');
 }
 

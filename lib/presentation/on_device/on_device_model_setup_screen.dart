@@ -7,6 +7,7 @@ import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
+import '../../data/on_device/apple_intelligence.dart';
 import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
@@ -63,7 +64,7 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
             ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.5),
           ),
           const SizedBox(height: 22),
-          for (final option in kOnDeviceModels)
+          for (final option in OnDeviceModelConfig.options)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _ModelCard(manager: manager, option: option),
@@ -88,7 +89,15 @@ class _ModelCard extends StatelessWidget {
   /// card is not the selected one but still in use.
   bool get _inUse => manager.inUse.id == option.id;
 
+  bool get _isApple => option.family == OnDeviceModelFamily.apple;
+
   Future<void> _onTap(BuildContext context) async {
+    if (_isApple && !_installed) {
+      // Off in Settings or still being prepared by iOS: check again, since
+      // the user may have just turned it on.
+      await manager.refreshAvailability();
+      if (!context.mounted || !manager.isInstalled(option.id)) return;
+    }
     if (_selected) {
       // The selected model is missing or failed: tapping it gets it.
       if (_phase == OnDeviceModelPhase.notInstalled ||
@@ -162,7 +171,9 @@ class _ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = _card(context);
     // Only a downloaded model that is not in use can be deleted.
-    if (_selected || _inUse || !_installed) return card;
+    if (_selected || _inUse || !_installed || !option.needsDownload) {
+      return card;
+    }
     final error = Theme.of(context).colorScheme.error;
     return Dismissible(
       key: ValueKey('model_${option.id}'),
@@ -194,12 +205,23 @@ class _ModelCard extends StatelessWidget {
     String? tag;
     if (_inUse && manager.isReady) {
       tag = context.tr('modelOptInUse');
-    } else if (!selected && _installed) {
+    } else if (!selected && _installed && option.needsDownload) {
       tag = context.tr('modelOptDownloaded');
     }
 
     Widget? status;
-    if (selected) {
+    if (_isApple && !_installed) {
+      status = _ActionLine(
+        icon: Icons.info_outline_rounded,
+        color: p.inkSoft,
+        text: context.tr(
+          AppleIntelligence.status == 'notReady'
+              ? 'modelAppleNotReady'
+              : 'modelAppleNotEnabled',
+        ),
+        action: context.tr('modelAppleRecheck'),
+      );
+    } else if (selected) {
       switch (_phase) {
         case OnDeviceModelPhase.downloading:
           final v = snap.progress.clamp(0.0, 1.0);
@@ -285,16 +307,24 @@ class _ModelCard extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    context.tr(
-                                      'modelOptSize',
-                                      params: {'size': option.sizeGb},
-                                    ),
+                                    option.needsDownload
+                                        ? context.tr(
+                                            'modelOptSize',
+                                            params: {'size': option.sizeGb},
+                                          )
+                                        : context.tr('modelOptNoDownload'),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: p.inkSoft,
                                     ),
                                   ),
+                                  if (option.id ==
+                                      OnDeviceModelConfig.recommended.id)
+                                    _Tag(
+                                      context.tr('modelOptRecommended'),
+                                      outlined: true,
+                                    ),
                                   if (tag != null) _Tag(tag),
                                 ],
                               ),
@@ -332,9 +362,13 @@ class _ModelCard extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag(this.text);
+  const _Tag(this.text, {this.outlined = false});
 
   final String text;
+
+  /// "Recommended" is advice, not a state: outlined, so it does not read
+  /// like "in use".
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +376,8 @@ class _Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: p.stampBlue,
+        color: outlined ? null : p.stampBlue,
+        border: outlined ? Border.all(color: p.coralDeep) : null,
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(

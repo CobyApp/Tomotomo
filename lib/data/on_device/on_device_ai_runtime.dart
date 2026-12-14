@@ -3,6 +3,7 @@ import 'on_device_model_config.dart';
 abstract interface class OnDeviceAiRuntime {
   Future<void> initialize();
   Future<bool> isModelInstalled();
+
   /// Downloads and verifies [option] (default: the model in use). Another
   /// model can download while the one in use keeps answering; flutter_gemma
   /// makes the new file the active one only when its download completes.
