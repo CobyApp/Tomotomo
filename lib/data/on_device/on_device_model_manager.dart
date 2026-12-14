@@ -26,8 +26,9 @@ class OnDeviceModelManager extends ChangeNotifier {
   /// Moves to the best downloaded engine on the device; with none, selects
   /// the recommended one so the app offers to download it.
   Future<bool> _fallBackFromApple() async {
-    // Not offered again this session, nor picked as the recommendation.
-    AppleIntelligence.status = 'unavailable';
+    // Still listed, with why it is off, but not picked or recommended until
+    // the user rechecks.
+    AppleIntelligence.status = 'failed';
     await _refreshInstalled();
     final downloaded = OnDeviceModelConfig.byPreference
         .where((o) => o.needsDownload && isInstalled(o.id))
@@ -47,6 +48,9 @@ class OnDeviceModelManager extends ChangeNotifier {
 
   final OnDeviceAiRuntime _runtime;
   bool _installInFlight = false;
+
+  /// Set by [cancelInstall], so the aborted download's error is not shown.
+  bool _cancelled = false;
 
   /// Persisted intent: true once a download has been requested, false once the
   /// user deletes the model. Lets an interrupted download auto-resume on the
@@ -225,6 +229,7 @@ class OnDeviceModelManager extends ChangeNotifier {
   Future<void> install() async {
     if (_installInFlight) return;
     _installInFlight = true;
+    _cancelled = false;
     unawaited(_setInstallDesired(true));
     // The notification permission is asked by the UI (startModelDownload, or
     // onboarding past the slide that promises a "done" notification), not
@@ -274,6 +279,9 @@ class OnDeviceModelManager extends ChangeNotifier {
       // engine is truly ready (useful when they left the app during the wait).
       unawaited(_notifyReady());
     } catch (error) {
+      // Cancelled by the user: the snapshot is already set (back to the
+      // engine in use when switching), so this is not a failure.
+      if (_cancelled) return;
       if (_snapshot.phase == OnDeviceModelPhase.notInstalled) return;
       // Leave no broken task behind: a failed/half-finished download would
       // otherwise be picked up as "live" next time and stay stuck forever.
@@ -301,6 +309,7 @@ class OnDeviceModelManager extends ChangeNotifier {
 
   void cancelInstall() {
     if (_snapshot.phase != OnDeviceModelPhase.downloading) return;
+    _cancelled = true;
     // Cancelling has to clear the intent too. It did not, so resumeIfInterrupted
     // read a still-true flag on the next launch and started the 2.6 GB download
     // again on its own — the user cancelled and the app overruled them.

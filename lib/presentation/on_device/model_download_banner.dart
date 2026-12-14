@@ -57,7 +57,11 @@ class ModelDownloadPill extends StatelessWidget {
     this.onTap,
     this.waitingForWifi = false,
     this.docked = false,
+    this.onCancel,
   });
+
+  /// Shows a Cancel chip while downloading (on the engine screen).
+  final VoidCallback? onCancel;
 
   /// Sits flush on top of the tab bar as one strip with it, instead of a
   /// floating card over the page.
@@ -151,6 +155,27 @@ class ModelDownloadPill extends StatelessWidget {
         ),
         // Same path as every other download button: asks on mobile data.
         onTap: () => startModelDownload(context, manager),
+      );
+    } else if (downloading && onCancel != null) {
+      trailing = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$pct%',
+            style: TextStyle(
+              color: p.coralDeep,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 10),
+          _ActionChip(
+            label: context.tr('cancel'),
+            quiet: true,
+            onTap: onCancel!,
+          ),
+        ],
       );
     } else if (downloading) {
       trailing = Text(
@@ -291,17 +316,26 @@ class _Badge extends StatelessWidget {
 }
 
 class _ActionChip extends StatelessWidget {
-  const _ActionChip({required this.label, required this.onTap});
+  const _ActionChip({
+    required this.label,
+    required this.onTap,
+    this.quiet = false,
+  });
 
   final String label;
   final VoidCallback onTap;
+
+  /// Secondary (Cancel): outlined, so it does not compete with progress.
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
     return Material(
-      color: p.coralDeep,
-      shape: const StadiumBorder(),
+      color: quiet ? Colors.transparent : p.coralDeep,
+      shape: StadiumBorder(
+        side: quiet ? BorderSide(color: p.cardEdge) : BorderSide.none,
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -315,7 +349,7 @@ class _ActionChip extends StatelessWidget {
               child: Text(
                 label,
                 style: TextStyle(
-                  color: paperOnAccent(context),
+                  color: quiet ? p.inkSoft : paperOnAccent(context),
                   fontFamily: bodyFontFamily(),
                   fontWeight: FontWeight.w700,
                   fontSize: 13,

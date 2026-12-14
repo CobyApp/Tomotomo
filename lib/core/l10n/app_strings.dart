@@ -387,6 +387,13 @@ class AppStrings {
     'modelAppleRecheck': '다시 확인',
     'modelOptRecommended': '추천',
     'chatMenuEditFriend': '친구 정보 수정',
+    'modelAppleFailed': 'Apple Intelligence가 이 기기에서 지금 답하지 않아요. 아래 엔진을 받으면 바로 대화할 수 있어요.',
+    'modelOptDownloading': '받는 중',
+    'modelDlCancelTitle': '다운로드를 멈출까요?',
+    'modelDlCancelBody': '지금까지 받은 부분은 지워져요.',
+    'modelDlCancelBodyKeep': '지금까지 받은 부분은 지워지고, {name}(으)로 계속 대화해요.',
+    'modelDlCancelConfirm': '멈추기',
+    'onDeviceModelHeadlineReady': '친구와 대화할 엔진을 골라요',
   };
 
   static const Map<String, String> _ja = {
@@ -771,6 +778,13 @@ class AppStrings {
     'modelAppleRecheck': '再確認',
     'modelOptRecommended': 'おすすめ',
     'chatMenuEditFriend': '友だちの情報を編集',
+    'modelAppleFailed': 'この端末では今、Apple Intelligenceが応答しません。下のエンジンを入れればすぐ話せます。',
+    'modelOptDownloading': 'ダウンロード中',
+    'modelDlCancelTitle': 'ダウンロードを止めますか？',
+    'modelDlCancelBody': 'ここまでの分は消えます。',
+    'modelDlCancelBodyKeep': 'ここまでの分は消え、{name}で会話を続けます。',
+    'modelDlCancelConfirm': '止める',
+    'onDeviceModelHeadlineReady': '友だちと話すエンジンを選ぶ',
   };
 
   static const Map<String, String> _en = {
@@ -1179,6 +1193,13 @@ class AppStrings {
     'modelAppleRecheck': 'Check again',
     'modelOptRecommended': 'Recommended',
     'chatMenuEditFriend': 'Edit friend',
+    'modelAppleFailed': 'Apple Intelligence isn\'t answering on this device right now. Get an engine below to keep chatting.',
+    'modelOptDownloading': 'Downloading',
+    'modelDlCancelTitle': 'Stop the download?',
+    'modelDlCancelBody': 'What\'s been downloaded so far will be removed.',
+    'modelDlCancelBodyKeep': 'What\'s been downloaded so far will be removed, and you\'ll keep chatting with {name}.',
+    'modelDlCancelConfirm': 'Stop',
+    'onDeviceModelHeadlineReady': 'Pick the engine your friends talk with',
   };
 
   static const Map<String, String> _zh = {
@@ -1565,6 +1586,13 @@ class AppStrings {
     'modelAppleRecheck': '重新检查',
     'modelOptRecommended': '推荐',
     'chatMenuEditFriend': '编辑朋友信息',
+    'modelAppleFailed': 'Apple Intelligence 目前在这台设备上没有响应。下载下面的引擎即可继续聊天。',
+    'modelOptDownloading': '下载中',
+    'modelDlCancelTitle': '要停止下载吗？',
+    'modelDlCancelBody': '已下载的部分会被删除。',
+    'modelDlCancelBodyKeep': '已下载的部分会被删除，继续用 {name} 聊天。',
+    'modelDlCancelConfirm': '停止',
+    'onDeviceModelHeadlineReady': '选择和朋友聊天的引擎',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
