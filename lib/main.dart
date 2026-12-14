@@ -47,6 +47,7 @@ Future<void> _startApp() async {
     });
     await _once('model', () async {
       await onDeviceModelManager.initialize();
+      unawaited(voicePack.initialize());
       // Continue an interrupted download automatically on relaunch.
       unawaited(onDeviceModelManager.resumeIfInterrupted());
     });

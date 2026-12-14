@@ -57,6 +57,9 @@ dependencies:
   google_mobile_ads: ^5.2.0
   flutter_tts: ^4.2.5
   connectivity_plus: ^7.3.2
+  sherpa_onnx: ^2.0.4
+  audioplayers: ^6.7.1
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:

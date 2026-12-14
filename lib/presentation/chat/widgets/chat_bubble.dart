@@ -153,6 +153,7 @@ class ChatBubble extends StatelessWidget {
           natural: fix,
           note: correctionNote?.trim(),
           language: character.friendLanguage,
+          friendId: character.id,
         ),
       ],
     );
@@ -166,11 +167,13 @@ class _CorrectionCard extends StatelessWidget {
     required this.natural,
     required this.note,
     required this.language,
+    required this.friendId,
   });
 
   final String natural;
   final String? note;
   final String language;
+  final String friendId;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +229,8 @@ class _CorrectionCard extends StatelessWidget {
             ),
             IconButton(
               tooltip: context.tr('chatListen'),
-              onPressed: () => Speaker.instance.speak(natural, language),
+              onPressed: () =>
+                  Speaker.instance.speak(natural, language, friendId: friendId),
               icon: Icon(Icons.volume_up_rounded, size: 20, color: accent),
             ),
           ],

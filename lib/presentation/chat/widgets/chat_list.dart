@@ -94,6 +94,7 @@ class _ChatListState extends State<ChatList> {
                 ? () => Speaker.instance.speak(
                     message.content,
                     widget.character.friendLanguage,
+                    friendId: widget.character.id,
                   )
                 : null,
             correction: fix,

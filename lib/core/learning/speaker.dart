@@ -1,18 +1,41 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../../data/voice/kokoro_engine.dart';
+import '../../data/voice/kokoro_voice_pack.dart';
 import '../locale/languages.dart';
+import 'system_voices.dart';
 
-/// Reads friend-language text aloud with the platform's built-in voices, so it
-/// works offline and costs nothing. One shared instance: starting a new line
-/// stops the previous one.
+/// Reads friend-language text aloud, offline. One shared instance: starting a
+/// new line stops the previous one.
+///
+/// English and Mandarin use Kokoro once its voice pack is downloaded (much
+/// more natural than the phone's voices). Japanese and Korean have no such
+/// open model, so they use the best voice the phone has: Premium, then
+/// Enhanced, then the basic one. Kokoro failing falls back to the phone too.
 class Speaker {
   Speaker._();
 
   static final Speaker instance = Speaker._();
 
+  /// Set at startup; null in tests and before the app is ready.
+  KokoroVoicePack? voicePack;
+
   FlutterTts? _tts;
-  String? _language;
+  String? _voiceKey;
+  KokoroEngine? _kokoro;
+  String? _kokoroDir;
+  AudioPlayer? _player;
+  int _turn = 0;
+
+  /// Friends whose voice is a man's. Custom friends default to a woman's
+  /// until the app lets the user choose.
+  static const _maleFriends = {'junho', 'jack', 'wangwei'};
+
+  static bool isMale(String? friendId) => _maleFriends.contains(friendId);
 
   /// Normal and slow speech rates. flutter_tts uses 0.5 as the platform's
   /// normal rate on iOS and 1.0 on Android.
@@ -27,6 +50,11 @@ class Speaker {
     'zh' => 'zh-CN',
     _ => 'ja-JP',
   };
+
+  static bool usesKokoro(String language) {
+    final lang = normalizeLang(language);
+    return lang == 'en' || lang == 'zh';
+  }
 
   Future<FlutterTts> _engine() async {
     final existing = _tts;
@@ -46,18 +74,102 @@ class Speaker {
     return tts;
   }
 
-  /// Speaks [text] in [language] (`ko|ja|en|zh`). Failures are logged and
-  /// swallowed: a missing voice should never break the screen.
-  Future<void> speak(String text, String language, {bool slow = false}) async {
+  Future<AudioPlayer> _audio() async {
+    final existing = _player;
+    if (existing != null) return existing;
+    final player = AudioPlayer();
+    await player.setAudioContext(
+      AudioContext(
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {AVAudioSessionOptions.duckOthers},
+        ),
+        android: const AudioContextAndroid(
+          contentType: AndroidContentType.speech,
+          usageType: AndroidUsageType.media,
+          audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+        ),
+      ),
+    );
+    return _player = player;
+  }
+
+  Future<KokoroEngine?> _kokoroEngine() async {
+    final pack = voicePack;
+    if (pack == null || !pack.isReady) return null;
+    final dir = await pack.modelDir();
+    if (_kokoro != null && _kokoroDir == dir) return _kokoro;
+    _kokoro?.dispose();
+    _kokoroDir = dir;
+    return _kokoro = KokoroEngine(dir);
+  }
+
+  /// Drops the loaded voice model, e.g. after the pack is deleted.
+  void resetVoicePack() {
+    _kokoro?.dispose();
+    _kokoro = null;
+    _kokoroDir = null;
+  }
+
+  /// Speaks [text] in [language] (`ko|ja|en|zh`) in the voice of [friendId].
+  /// Failures are logged and swallowed: a missing voice should never break
+  /// the screen.
+  Future<void> speak(
+    String text,
+    String language, {
+    bool slow = false,
+    String? friendId,
+  }) async {
     final line = text.trim();
     if (line.isEmpty) return;
+    await stop();
+    final turn = _turn;
+    final male = isMale(friendId);
+    if (usesKokoro(language)) {
+      try {
+        final kokoro = await _kokoroEngine();
+        if (kokoro != null) {
+          final path = await kokoro.synthesize(
+            line,
+            speaker: KokoroSpeakers.forLanguage(
+              normalizeLang(language),
+              male: male,
+            ),
+            speed: slow ? 0.75 : 1.0,
+          );
+          // Another line was asked for while this one was being made.
+          if (turn != _turn) return;
+          final player = await _audio();
+          await player.play(DeviceFileSource(path));
+          return;
+        }
+      } catch (e) {
+        debugPrint('Kokoro voice failed, using the phone voice: $e');
+      }
+    }
+    if (turn != _turn) return;
+    await _speakWithPhone(line, language, slow: slow, male: male);
+  }
+
+  Future<void> _speakWithPhone(
+    String line,
+    String language, {
+    required bool slow,
+    required bool male,
+  }) async {
     try {
       final tts = await _engine();
-      await tts.stop();
       final locale = _locale(language);
-      if (_language != locale) {
+      final key = '$locale/${male ? 'm' : 'f'}';
+      if (_voiceKey != key) {
         await tts.setLanguage(locale);
-        _language = locale;
+        final best = SystemVoices.best(
+          await SystemVoices.all(tts),
+          locale,
+          gender: male ? 'male' : 'female',
+        );
+        if (best != null) await tts.setVoice(best.asSetting);
+        _voiceKey = key;
       }
       await tts.setSpeechRate(_rate(slow: slow));
       await tts.speak(line);
@@ -66,9 +178,26 @@ class Speaker {
     }
   }
 
+  /// The phone voice each language would use, best first, for Settings.
+  Future<SystemVoice?> phoneVoiceFor(String language) async {
+    try {
+      final tts = await _engine();
+      SystemVoices.refresh();
+      _voiceKey = null;
+      return SystemVoices.best(await SystemVoices.all(tts), _locale(language));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Stops what is playing, and a line still being made from playing later.
   Future<void> stop() async {
+    _turn++;
     try {
       await _tts?.stop();
+    } catch (_) {}
+    try {
+      await _player?.stop();
     } catch (_) {}
   }
 }
