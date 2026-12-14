@@ -5,7 +5,7 @@ import 'dart:isolate';
 import 'package:background_downloader/background_downloader.dart'
     show FileDownloader;
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'package:path_provider/path_provider.dart';
@@ -30,7 +30,17 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
       switch (OnDeviceModelConfig.current.family) {
         OnDeviceModelFamily.gemma4 => ModelType.gemma4,
         OnDeviceModelFamily.qwen => ModelType.qwen,
+        // flutter_gemma appends /no_think for qwen3 so it answers directly.
+        OnDeviceModelFamily.qwen3 => ModelType.qwen3,
       };
+
+  /// Qwen3 can still open its reply with an (empty) `<think>` block even when
+  /// thinking is off; the JSON parser would choke on it.
+  @visibleForTesting
+  static String stripThinking(String text) => text
+      .replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '')
+      .replaceAll(RegExp(r'^\s*<think>[\s\S]*$'), '')
+      .trim();
 
   @override
   Future<void> initialize() async {
@@ -307,11 +317,12 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
         );
         await chat.addQueryChunk(Message.text(text: prompt, isUser: true));
         final response = await chat.generateChatResponse();
-        final text = switch (response) {
+        var text = switch (response) {
           TextResponse(:final token) => token,
           ThinkingResponse(:final content) => content,
           _ => throw const FormatException('대화 엔진이 텍스트가 아닌 응답을 반환했습니다.'),
         };
+        text = stripThinking(text);
         if (text.trim().isEmpty) {
           throw const FormatException('대화 엔진 응답이 비어 있습니다.');
         }

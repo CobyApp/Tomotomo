@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Which chat template a model speaks. The runtime maps it to flutter_gemma's
 /// ModelType; on iOS the prompt is formatted by hand from it.
-enum OnDeviceModelFamily { gemma4, qwen }
+enum OnDeviceModelFamily { gemma4, qwen, qwen3 }
 
 /// One downloadable chat model, all run by the same LiteRT-LM engine.
 class OnDeviceModelOption {
@@ -38,6 +38,22 @@ class OnDeviceModelOption {
 
 /// Shown lightest first. The default is not the first: see [kDefaultModelId].
 const kOnDeviceModels = <OnDeviceModelOption>[
+  // The smallest that still holds a conversation in ko/ja/zh, for phones with
+  // little space or memory. Too small to be reliable at the study note's
+  // JSON; the description says so.
+  OnDeviceModelOption(
+    id: 'qwen3-0.6b',
+    name: 'Qwen3 0.6B',
+    descriptionKey: 'modelOptQwen3Desc',
+    version: 'qwen3-0.6b@8d42ab5',
+    fileName: 'Qwen3-0.6B.litertlm',
+    byteCount: 613722264,
+    sha256: 'c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108',
+    downloadUri:
+        'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/'
+        '8d42ab5f1db14cad987fac57aeb17d070f9e180d/Qwen3-0.6B.litertlm',
+    family: OnDeviceModelFamily.qwen3,
+  ),
   // Ungated (Gemma 3 1B needs a Hugging Face login to download), multilingual,
   // and under two thirds the size of E2B. Weaker at the study note's JSON, so
   // offered for low-storage phones rather than as the default.
