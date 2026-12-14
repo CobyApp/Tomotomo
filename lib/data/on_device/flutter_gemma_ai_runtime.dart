@@ -5,8 +5,10 @@ import 'dart:isolate';
 import 'package:background_downloader/background_downloader.dart'
     show FileDownloader;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'on_device_ai_runtime.dart';
@@ -170,6 +172,36 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
       await FlutterGemma.uninstallModel(OnDeviceModelConfig.fileName);
       await FlutterGemmaPlugin.instance.modelManager.clearModelCache();
     }
+    await _deleteEngineCaches(OnDeviceModelConfig.fileName);
+  }
+
+  /// LiteRT-LM writes compiled weight and program caches next to the app's
+  /// support files, named after the model file (for E2B about 2.2 GB). Neither
+  /// uninstallModel nor clearModelCache removes them, so deleting or switching
+  /// the model left them behind for good.
+  static Future<void> _deleteEngineCaches(String modelFileName) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      await for (final entry in dir.list(followLinks: false)) {
+        final name = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        if (isEngineCacheFor(name, modelFileName)) {
+          await entry.delete(recursive: true);
+        }
+      }
+    } catch (e) {
+      debugPrint('Removing engine caches failed: $e');
+    }
+  }
+
+  /// Whether [name] is one of the engine's cache files for [modelFileName]:
+  /// `<model>_<…>_cache.bin` or `<model>.<…>_cache_<…>`. Never the model.
+  static bool isEngineCacheFor(String name, String modelFileName) {
+    if (name == modelFileName) return false;
+    if (!name.startsWith('${modelFileName}_') &&
+        !name.startsWith('$modelFileName.')) {
+      return false;
+    }
+    return name.contains('cache');
   }
 
   Future<bool> _verifyInstalledArtifact({bool forceHash = false}) async {
