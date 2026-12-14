@@ -124,6 +124,57 @@ void main() {
     expect(manager.appleWanted, isFalse);
   });
 
+  test('Apple chosen but not ready at launch: a downloaded engine answers, '
+      'and Apple takes over once ready', () async {
+    const channel = MethodChannel('tomotomo/apple_intelligence');
+    var iosSays = 'notReady';
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return iosSays;
+      return null;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    SharedPreferences.setMockInitialValues({
+      'on_device_model_id': kAppleIntelligenceModel.id,
+    });
+
+    final manager = OnDeviceModelManager(
+      OnDeviceRuntimeRouter(_Downloaded()),
+    );
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    expect(manager.inUse.id, 'gemma-4-e2b');
+    expect(manager.isReady, isTrue);
+    expect(manager.appleWanted, isTrue);
+
+    iosSays = 'available';
+    await manager.refreshAvailability();
+    expect(manager.inUse.id, kAppleIntelligenceModel.id);
+    expect(manager.isReady, isTrue);
+  });
+
+  test('picking another engine stops waiting for Apple', () async {
+    const channel = MethodChannel('tomotomo/apple_intelligence');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => 'notReady');
+    addTearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final downloaded = _Downloaded()..files.add('gemma-4-E4B-it.litertlm');
+    final manager = OnDeviceModelManager(OnDeviceRuntimeRouter(downloaded));
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    manager.wantApple();
+    await manager.selectModel(OnDeviceModelConfig.byId('gemma-4-e4b'));
+    expect(manager.appleWanted, isFalse);
+  });
+
   test('a plain-text reply before a broken object is kept as the reply', () {
     expect(extractJsonObject('こんにちは！ {"notes": [broken')['content'], 'こんにちは！');
   });

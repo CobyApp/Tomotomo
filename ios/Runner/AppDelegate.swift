@@ -62,6 +62,7 @@ enum AppleIntelligenceChannel {
 
   static func status() -> String {
     guard #available(iOS 26.0, *) else { return "unsupportedOS" }
+    recordDiagnostics()
     switch SystemLanguageModel.default.availability {
     case .available:
       return "available"
@@ -74,6 +75,33 @@ enum AppleIntelligenceChannel {
     case .unavailable:
       return "unavailable"
     }
+  }
+
+  /// What iOS said, written to Library/Caches/apple_intelligence.txt: the
+  /// only way to see the exact availability on a phone without a debugger.
+  @available(iOS 26.0, *)
+  private static func recordDiagnostics() {
+    let model = SystemLanguageModel.default
+    let permissive = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+    let lines = [
+      "time: \(Date())",
+      "os: \(ProcessInfo.processInfo.operatingSystemVersionString)",
+      "default.availability: \(model.availability)",
+      "default.isAvailable: \(model.isAvailable)",
+      "permissive.availability: \(permissive.availability)",
+      "supportsLocale(current): \(model.supportsLocale())",
+      "locale: \(Locale.current.identifier)",
+      "preferredLanguages: \(Locale.preferredLanguages)",
+      "lowPower: \(ProcessInfo.processInfo.isLowPowerModeEnabled)",
+      "thermal: \(ProcessInfo.processInfo.thermalState.rawValue)",
+    ]
+    guard let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+    else { return }
+    try? lines.joined(separator: "\n").write(
+      to: dir.appendingPathComponent("apple_intelligence.txt"),
+      atomically: true,
+      encoding: .utf8
+    )
   }
 
   private static func generate(

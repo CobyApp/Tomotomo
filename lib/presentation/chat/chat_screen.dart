@@ -17,6 +17,7 @@ import '../../domain/repositories/ai_chat_repository.dart';
 import '../../data/chat_background/chat_background.dart';
 import '../../data/chat_background/chat_background_presets.dart';
 import '../../data/chat_background/chat_background_store.dart';
+import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../on_device/on_device_model_setup_screen.dart';
@@ -503,6 +504,10 @@ class _ModelGateBar extends StatelessWidget {
         ? context.tr('chatModelPreparing', params: {'progress': '$pct'})
         : snapshot.phase == OnDeviceModelPhase.checking
         ? context.tr('chatModelChecking')
+        : context.read<OnDeviceModelManager>().model.family ==
+              OnDeviceModelFamily.apple
+        // Nothing to download: iOS is still getting Apple Intelligence ready.
+        ? context.tr('chatModelAppleWaiting')
         : context.tr('chatModelNotReady');
 
     // The card colour runs under the home indicator too: SafeArea inside a
