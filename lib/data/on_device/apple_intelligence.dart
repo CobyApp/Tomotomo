@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Apple Intelligence's on-device model, reached through the
@@ -23,7 +24,10 @@ abstract final class AppleIntelligence {
       status == 'available' ||
       status == 'notEnabled' ||
       status == 'notReady' ||
-      status == 'failed';
+      status == 'failed' ||
+      // iOS 26+ but off for a reason iOS did not name (region, language,
+      // a newer reason): listed with a pointer to Settings, not hidden.
+      status == 'unavailable';
 
   static Future<String> refreshStatus() async {
     if (!Platform.isIOS) return status = 'unsupportedPlatform';
@@ -31,9 +35,11 @@ abstract final class AppleIntelligence {
       status = await _channel.invokeMethod<String>('status') ?? 'unavailable';
     } on MissingPluginException {
       status = 'unsupportedPlatform';
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Apple Intelligence status failed: $e');
       status = 'unavailable';
     }
+    debugPrint('Apple Intelligence status: $status');
     return status;
   }
 
