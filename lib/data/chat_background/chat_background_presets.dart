@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import 'chat_background.dart';
+import '../../core/storage/app_image_path.dart';
 
 /// A selectable chat-room background in the warm paper-cartoon palette.
 ///
@@ -137,7 +138,8 @@ Widget buildChatBackground(
   ChatBackground bg, {
   Widget? child,
 }) {
-  final path = bg.imagePath;
+  final stored = bg.imagePath;
+  final path = stored == null ? null : AppImagePath.resolve(stored);
   if (path != null && path.isNotEmpty && File(path).existsSync()) {
     final base = context.paper.paperBg;
     // Higher intensity → clearer photo (less paper scrim). Keep a small minimum

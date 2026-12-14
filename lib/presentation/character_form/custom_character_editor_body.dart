@@ -30,6 +30,7 @@ import '../locale/friend_language_notifier.dart';
 import '../locale/l10n_context.dart';
 import '../locale/locale_notifier.dart';
 import '../points/points_topup_prompt.dart';
+import '../../core/storage/app_image_path.dart';
 
 /// True if [value] looks like a remote http(s) URL rather than a local file path.
 bool _isNetworkImagePath(String value) {
@@ -42,7 +43,7 @@ ImageProvider _avatarImageProvider(String value) {
   if (_isNetworkImagePath(value)) return NetworkImage(value);
   // Built-in friends carry a bundled asset path.
   if (value.startsWith('assets/')) return AssetImage(value);
-  return FileImage(File(value));
+  return FileImage(File(AppImagePath.resolve(value)));
 }
 
 /// Copies a picked image [src] into the app documents dir, returns the stored path.

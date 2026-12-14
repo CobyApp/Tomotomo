@@ -10,6 +10,7 @@ import 'core/storage/orphan_image_pruner.dart';
 import 'core/locale/languages.dart';
 import 'core/notifications/download_notifications.dart';
 import 'core/notifications/local_notifications.dart';
+import 'core/storage/app_image_path.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,7 @@ Future<void> _startApp() async {
     // for another.
     await _once('hive', () async {
       await Hive.initFlutter();
+      await AppImagePath.init();
       await openAllBoxes();
     });
     await _once('injection', () async {

@@ -5,10 +5,9 @@ import 'package:hive_ce/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../local/hive_boxes.dart';
+import 'app_image_path.dart';
 
-/// Directories under the app documents dir that hold user-picked images copied
-/// out of the photo library.
-const List<String> kManagedImageDirs = ['avatars', 'chat_backgrounds'];
+export 'app_image_path.dart' show kManagedImageDirs;
 
 /// Deletes files in [directories] that nothing in [referenced] points at, and
 /// returns how many were removed.
@@ -28,11 +27,18 @@ Future<int> pruneOrphanImages({
   required Set<String> referenced,
 }) async {
   var removed = 0;
+  // Compared as `avatars/x.jpg`, not full paths: a reinstall on iOS moves the
+  // app to a new container, so stored paths name the old one. Matching full
+  // paths read every photo as unreferenced and deleted them all.
+  final keys = {
+    for (final r in referenced) AppImagePath.managedKey(r) ?? r,
+  };
   for (final dir in directories) {
     if (!await dir.exists()) continue;
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
       if (referenced.contains(entity.path)) continue;
+      if (keys.contains(AppImagePath.managedKey(entity.path))) continue;
       try {
         await entity.delete();
         removed++;
@@ -53,7 +59,9 @@ Set<String> collectReferencedPaths(Object? value, List<String> roots) {
   final found = <String>{};
   void walk(Object? v) {
     if (v is String) {
-      if (roots.any(v.startsWith)) found.add(v);
+      if (roots.any(v.startsWith) || AppImagePath.managedKey(v) != null) {
+        found.add(v);
+      }
     } else if (v is Map) {
       for (final e in v.values) {
         walk(e);

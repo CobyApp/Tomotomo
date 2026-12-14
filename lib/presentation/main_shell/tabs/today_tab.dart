@@ -27,6 +27,7 @@ import '../../locale/l10n_context.dart';
 import '../../notebook/notebook_study_screen.dart';
 import '../../points/points_balance_notifier.dart';
 import '../../points/points_usage_screen.dart';
+import '../../../core/storage/app_image_path.dart';
 
 /// Home: a greeting, this week's chat streak, a conversation topic for today
 /// with the friend talked to most recently, and the vocabulary to review. Built
@@ -414,7 +415,7 @@ class _TopicCard extends StatelessWidget {
     if (url == null || url.isEmpty) return null;
     if (url.startsWith('http')) return NetworkImage(url);
     if (url.startsWith('assets/')) return AssetImage(url);
-    return FileImage(File(url));
+    return FileImage(File(AppImagePath.resolve(url)));
   }
 
   @override
