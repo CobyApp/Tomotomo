@@ -10,6 +10,8 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/points/point_costs.dart';
+
 import '../../../core/di/injection.dart';
 import '../../../core/ui/app_tokens.dart';
 import '../../../core/ui/paper/paper_theme.dart';
@@ -19,6 +21,8 @@ import '../../../core/ui/paper/paper_loading.dart';
 import '../../../core/ui/paper/paper_widgets.dart';
 import '../../../core/x_profile/x_profile_reader.dart';
 import '../../../data/celebrity_persona/celebrity_persona_suggester.dart';
+import '../../../data/on_device/on_device_model_manager.dart';
+import '../on_device/model_required_notice.dart';
 import '../../../domain/entities/character_record.dart';
 import '../../../domain/repositories/character_record_repository.dart';
 import '../../../domain/repositories/points_repository.dart';
@@ -173,8 +177,12 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       ),
     );
   }
+
   String? _avatarUrl;
   _CreatePhase _phase = _CreatePhase.xImport;
+
+  /// The X import was charged; the friend it fills in saves for free.
+  bool _importPaid = false;
 
   CharacterRecord? get _existing => widget.existing;
 
@@ -272,13 +280,14 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       return;
     }
     if (_xPreview == null) return;
+    if (!context.read<OnDeviceModelManager>().isReady) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _error = null;
       _importUrlBusy = true;
     });
     try {
-      if (!await _canAfford(10)) return;
+      if (!await _canAfford(PointCosts.xImport)) return;
       if (!mounted) return;
       final suggester = context.read<CelebrityPersonaSuggester>();
       final s = await suggester.suggestFromXProfileUrl(
@@ -286,7 +295,8 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         targetLanguage: _language,
       );
       // Succeeded — now it is fair to charge.
-      await _chargePoints(10, 'x_profile_import');
+      await _chargePoints(PointCosts.xImport, 'x_profile_import');
+      _importPaid = true;
       if (!mounted) return;
       await _applyPersonaSuggestion(s);
       if (!mounted) return;
@@ -323,7 +333,9 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     try {
       final repo = context.read<CharacterRecordRepository>();
       if (existing == null) {
-        if (!await _canAfford(10)) {
+        // A friend from X was paid for at the import; saving it is free.
+        final cost = _importPaid ? 0 : PointCosts.createFriend;
+        if (!await _canAfford(cost)) {
           if (mounted) setState(() => _saving = false);
           return;
         }
@@ -339,7 +351,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         // first and then returned early on `!mounted`, so closing the screen at
         // that moment cost 10 points and produced no friend.
         await repo.createCharacter(record);
-        await _chargePoints(10, 'custom_character_create');
+        if (cost > 0) await _chargePoints(cost, 'custom_character_create');
       } else {
         final updated = CharacterRecord(
           id: existing.id,
@@ -439,7 +451,20 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       case _CreatePhase.summary:
         return _buildSummary(context);
       case _CreatePhase.manual:
-        return _buildManualForm(context, isEdit: false);
+        // The top back arrow returns to the first step, where the user chose
+        // to make the friend by hand; it used to need a second Back link
+        // under the Create button.
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || _saving) return;
+            setState(() {
+              _error = null;
+              _phase = _CreatePhase.xImport;
+            });
+          },
+          child: _buildManualForm(context, isEdit: false),
+        );
     }
   }
 
@@ -499,28 +524,13 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     );
   }
 
-  /// Step back to the X-import step. Lives BELOW the primary action: a
-  /// step-back control in the header competes with the screen's own nav bar.
-  Widget _stepBackButton(BuildContext context) {
-    return Align(
-      child: TextButton.icon(
-        onPressed: _saving
-            ? null
-            : () => setState(() {
-                _error = null;
-                _phase = _CreatePhase.xImport;
-              }),
-        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-        label: Text(context.tr('characterStepBack')),
-        style: TextButton.styleFrom(foregroundColor: context.paper.inkSoft),
-      ),
-    );
-  }
-
   // ── PHASE 1: how to make the friend ───────────────────────────
   // Making one by hand is the main path (free of the import's network call and
   // extra points), so it leads; importing from X is the second option.
   Widget _buildXImport(BuildContext context) {
+    final engineReady = context.select<OnDeviceModelManager, bool>(
+      (m) => m.isReady,
+    );
     final p = context.paper;
     void goManual() => setState(() {
       _error = null;
@@ -565,7 +575,10 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                 decoration: paperInputDecoration(
                   context,
                   hintText: context.tr('characterImportFromXHint'),
-                  prefixIcon: Icon(Icons.alternate_email_rounded, color: p.coralDeep),
+                  prefixIcon: Icon(
+                    Icons.alternate_email_rounded,
+                    color: p.coralDeep,
+                  ),
                 ),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
@@ -577,18 +590,23 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
               ),
               if (_xLookingUp || _xNotFound || _xPreview != null) ...[
                 const SizedBox(height: 12),
-                _XPreviewCard(
-                  preview: _xPreview,
-                  lookingUp: _xLookingUp,
-                ),
+                _XPreviewCard(preview: _xPreview, lookingUp: _xLookingUp),
+              ],
+              // The import is written by the chat engine. While it downloads,
+              // say so here instead of letting the button fail when tapped.
+              if (!engineReady) ...[
+                const SizedBox(height: 12),
+                const ModelRequiredNotice(messageKey: 'modelNeededForXImport'),
               ],
               const SizedBox(height: 14),
               PaperButton(
                 icon: Icons.auto_fix_high_rounded,
                 label: context.tr('characterImportFromXButton'),
-                onPressed: _xPreview == null ? null : _importPersonaFromXUrl,
+                onPressed: _xPreview == null || !engineReady
+                    ? null
+                    : _importPersonaFromXUrl,
                 busy: _importUrlBusy,
-                costPoints: 10,
+                costPoints: PointCosts.xImport,
               ),
               const SizedBox(height: 10),
               Text(
@@ -681,10 +699,9 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
           context,
           icon: Icons.check_rounded,
           label: context.tr('createSummarySave'),
-          costPoints: 10,
+          costPoints: _importPaid ? null : PointCosts.createFriend,
           onPressed: _save,
         ),
-        _stepBackButton(context),
         const SizedBox(height: 12),
       ],
     );
@@ -852,7 +869,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
             context,
             icon: Icons.check_rounded,
             label: context.tr(isEdit ? 'save' : 'create'),
-            costPoints: isEdit ? null : 10,
+            costPoints: isEdit || _importPaid ? null : PointCosts.createFriend,
             onPressed: () async {
               if (_formKey.currentState?.validate() ?? false) {
                 await _save();
@@ -862,7 +879,6 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
               }
             },
           ),
-          if (!isEdit) _stepBackButton(context),
           const SizedBox(height: 12),
         ],
       ),
@@ -897,9 +913,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
                         : null,
                   ),
                   child: _uploadingAvatar
-                      ? const Center(
-                          child: PaperLoading(size: 9),
-                        )
+                      ? const Center(child: PaperLoading(size: 9))
                       : (_avatarUrl == null || _avatarUrl!.isEmpty)
                       // Once there is a name, preview the initial avatar the
                       // friend list will show.

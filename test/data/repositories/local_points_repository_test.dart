@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:aichat/core/ads/ad_config.dart';
 import 'package:aichat/data/repositories/local_points_repository_impl.dart';
+import 'package:aichat/domain/points/point_costs.dart';
 
 void main() {
   late Box box;
@@ -11,6 +12,18 @@ void main() {
     await box.put('balance', 100);
   });
   tearDown(() async => Hive.deleteFromDisk());
+
+  test('a new wallet starts with the starting balance; a used one keeps its own',
+      () async {
+    await box.delete('balance');
+    final repo = LocalPointsRepositoryImpl(box);
+    expect(await repo.currentBalance(), PointCosts.startingBalance);
+    expect(PointCosts.startingBalance, 1000);
+    await repo.spendPoints(PointCosts.createFriend, 'custom_character_create');
+    expect(await repo.currentBalance(), 950);
+    await box.put('balance', 0);
+    expect(await repo.currentBalance(), 0, reason: 'spent to zero stays zero');
+  });
 
   test('spendPoints deducts and fails when insufficient', () async {
     final repo = LocalPointsRepositoryImpl(box);

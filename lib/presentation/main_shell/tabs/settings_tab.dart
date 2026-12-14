@@ -99,7 +99,7 @@ class SettingsTab extends StatelessWidget {
               Consumer<OnDeviceModelManager>(
                 builder: (context, manager, _) => AppSettingsNavTile(
                   title: context.tr('onDeviceModelTitle'),
-                  subtitle: _engineStatus(context, manager.snapshot),
+                  subtitle: _engineStatus(context, manager),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -171,17 +171,30 @@ class SettingsTab extends StatelessWidget {
 }
 
 /// One line on where the chat engine stands, for the Settings row.
-String _engineStatus(BuildContext context, OnDeviceModelSnapshot snap) =>
-    switch (snap.phase) {
-      OnDeviceModelPhase.ready => context.tr('engineStatusReady'),
-      OnDeviceModelPhase.downloading => context.tr(
-        'engineStatusDownloading',
-        params: {
-          'progress': '${(snap.progress.clamp(0.0, 1.0) * 100).round()}',
-        },
-      ),
-      OnDeviceModelPhase.finalizing => context.tr('onDeviceModelFinalizing'),
-      OnDeviceModelPhase.error => context.tr('engineStatusError'),
-      OnDeviceModelPhase.notInstalled => context.tr('engineStatusMissing'),
-      _ => context.tr('onDeviceModelSettingsSubtitle'),
-    };
+String _engineStatus(BuildContext context, OnDeviceModelManager manager) {
+  final snap = manager.snapshot;
+  final target = manager.switchingTo;
+  if (target != null &&
+      (snap.phase == OnDeviceModelPhase.downloading ||
+          snap.phase == OnDeviceModelPhase.finalizing)) {
+    return context.tr(
+      'engineStatusSwitching',
+      params: {
+        'name': manager.inUse.name,
+        'target': target.name,
+        'progress': '${(snap.progress.clamp(0.0, 1.0) * 100).round()}',
+      },
+    );
+  }
+  return switch (snap.phase) {
+    OnDeviceModelPhase.ready => context.tr('engineStatusReady'),
+    OnDeviceModelPhase.downloading => context.tr(
+      'engineStatusDownloading',
+      params: {'progress': '${(snap.progress.clamp(0.0, 1.0) * 100).round()}'},
+    ),
+    OnDeviceModelPhase.finalizing => context.tr('onDeviceModelFinalizing'),
+    OnDeviceModelPhase.error => context.tr('engineStatusError'),
+    OnDeviceModelPhase.notInstalled => context.tr('engineStatusMissing'),
+    _ => context.tr('onDeviceModelSettingsSubtitle'),
+  };
+}

@@ -1,8 +1,18 @@
 import 'package:aichat/data/celebrity_persona/celebrity_persona_suggester.dart';
 import 'package:aichat/data/on_device/on_device_ai_runtime.dart';
+import 'package:aichat/data/on_device/on_device_model_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _TokenLimitedRuntime implements OnDeviceAiRuntime {
+
+  @override
+  Future<bool> isOptionInstalled(OnDeviceModelOption option) async => false;
+
+  @override
+  Future<bool> activateInstalled() async => true;
+
+  @override
+  Future<void> deleteOption(OnDeviceModelOption option) async {}
   final prompts = <String>[];
 
   @override
@@ -19,6 +29,7 @@ final class _TokenLimitedRuntime implements OnDeviceAiRuntime {
   Future<void> initialize() async {}
   @override
   Future<void> installModel({
+    OnDeviceModelOption? option,
     required void Function(double progress) onProgress,
     void Function()? onVerifying,
   }) async {}

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/ui/paper/paper_loading.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_dialog.dart';
+import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
@@ -11,17 +11,18 @@ import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
+import 'model_download_labels.dart';
 import 'start_model_download.dart';
 
+/// Pick, download and switch chat models. Everything about a model lives on
+/// its own card: in use, downloaded, progress, cancel, retry. Models already
+/// downloaded stay on the device; swipe one left to delete it.
 class OnDeviceModelSetupScreen extends StatelessWidget {
-  const OnDeviceModelSetupScreen({super.key, this.requiredSetup = false});
-
-  final bool requiredSetup;
+  const OnDeviceModelSetupScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final manager = context.watch<OnDeviceModelManager>();
-    final snapshot = manager.snapshot;
     final p = context.paper;
     return PaperScaffold(
       title: context.tr('onDeviceModelTitle'),
@@ -55,346 +56,196 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            context.tr('onDeviceModelDescription', params: {'size': OnDeviceModelConfig.sizeGb}),
+            context.tr('modelChooseLead'),
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.5),
           ),
           const SizedBox(height: 22),
-          _ModelChoice(manager: manager),
-          const SizedBox(height: 16),
-          _ModelStatus(snapshot: snapshot),
-          const SizedBox(height: 16),
-          if (snapshot.phase == OnDeviceModelPhase.notInstalled ||
-              snapshot.phase == OnDeviceModelPhase.error)
-            PaperButton(
-              icon: Icons.download_rounded,
-              label: context.tr('onDeviceModelDownload'),
-              onPressed: () => startModelDownload(context, manager),
+          for (final option in kOnDeviceModels)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _ModelCard(manager: manager, option: option),
             ),
-          if (snapshot.phase == OnDeviceModelPhase.downloading)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: manager.cancelInstall,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: p.ink,
-                  side: BorderSide(color: p.cardEdge),
-                  minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(PaperRadii.button),
-                  ),
-                ),
-                child: Text(context.tr('cancel')),
-              ),
-            ),
-          if (snapshot.phase == OnDeviceModelPhase.ready && !requiredSetup)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _confirmDelete(context, manager),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text(context.tr('onDeviceModelDelete')),
-                // Destructive: in the theme's red, like the other deletes.
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                  side: BorderSide(color: p.cardEdge),
-                  minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(PaperRadii.button),
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(height: 20),
-          PaperCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Icon(Icons.storage_rounded, size: 20, color: p.inkSoft),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    context.tr('onDeviceModelArtifactLabel'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: p.inkSoft,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '${(OnDeviceModelConfig.byteCount / 1000000000).toStringAsFixed(1)} GB',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(color: p.ink),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    OnDeviceModelManager manager,
-  ) async {
-    final confirmed = await showPaperConfirm(
-      context,
-      title: context.tr('onDeviceModelDelete'),
-      message: context.tr('onDeviceModelDeleteConfirm'),
-      confirmLabel: context.tr('confirm'),
-      destructive: true,
-    );
-    if (confirmed) await manager.deleteModel();
-  }
-}
-
-class _ModelStatus extends StatelessWidget {
-  const _ModelStatus({required this.snapshot});
-
-  final OnDeviceModelSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final p = context.paper;
-    if (snapshot.phase == OnDeviceModelPhase.checking) {
-      return _StatusCard(
-        icon: Icons.search_rounded,
-        child: Center(child: PaperLoading(size: 9)),
-      );
-    }
-    if (snapshot.phase == OnDeviceModelPhase.downloading) {
-      final percent = (snapshot.progress * 100).round();
-      return _StatusCard(
-        icon: Icons.downloading_rounded,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('onDeviceModelDownload'),
-                    style: TextStyle(color: p.ink),
-                  ),
-                ),
-                Text(
-                  '$percent%',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: p.ink),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            PaperProgressBar(value: snapshot.progress.clamp(0.0, 1.0)),
-          ],
-        ),
-      );
-    }
-    if (snapshot.phase == OnDeviceModelPhase.finalizing) {
-      return _StatusCard(
-        icon: Icons.hourglass_bottom_rounded,
-        child: Row(
-          children: [
-            PaperLoading(size: 9),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                context.tr('onDeviceModelFinalizing'),
-                style: TextStyle(fontWeight: FontWeight.w700, color: p.ink),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (snapshot.phase == OnDeviceModelPhase.ready) {
-      return _StatusCard(
-        icon: Icons.check_rounded,
-        iconColor: p.coralDeep,
-        iconBackground: p.stampBlue,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('onDeviceModelReady'),
-              style: TextStyle(fontWeight: FontWeight.w700, color: p.ink),
-            ),
-            if (snapshot.backend != null) ...[
-              const SizedBox(height: 3),
-              Text(
-                context.tr(
-                  'onDeviceModelBackend',
-                  params: {'backend': '${snapshot.backend}'},
-                ),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: p.inkSoft),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-    if (snapshot.phase == OnDeviceModelPhase.error) {
-      return _StatusCard(
-        icon: Icons.error_outline_rounded,
-        iconColor: scheme.error,
-        iconBackground: scheme.errorContainer,
-        // Always the localized line. Raw exception text is hardcoded in one
-        // language (and reads like a stack trace), so it must not be shown.
-        child: Text(
-          context.tr('onDeviceModelError'),
-          style: TextStyle(color: scheme.error, height: 1.4),
-        ),
-      );
-    }
-    return _StatusCard(
-      icon: Icons.download_for_offline_rounded,
-      child: Text(
-        context.tr('onDeviceModelNotInstalled'),
-        style: TextStyle(color: p.ink, height: 1.4),
-      ),
-    );
-  }
-}
-
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({
-    required this.icon,
-    required this.child,
-    this.iconColor,
-    this.iconBackground,
-  });
-
-  final IconData icon;
-  final Widget child;
-  final Color? iconColor;
-  final Color? iconBackground;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.paper;
-    return PaperCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconBackground ?? p.stampBlue,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: iconColor ?? p.coralDeep, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(child: child),
         ],
       ),
     );
   }
 }
 
-/// The downloadable models, one selectable card each. Locked while a download
-/// or install check is running. Picking another model while one is installed
-/// asks first, since it deletes the current files and downloads again.
-class _ModelChoice extends StatelessWidget {
-  const _ModelChoice({required this.manager});
+class _ModelCard extends StatelessWidget {
+  const _ModelCard({required this.manager, required this.option});
 
   final OnDeviceModelManager manager;
+  final OnDeviceModelOption option;
 
-  bool get _locked => switch (manager.snapshot.phase) {
-    OnDeviceModelPhase.checking ||
-    OnDeviceModelPhase.downloading ||
-    OnDeviceModelPhase.finalizing => true,
-    _ => false,
-  };
+  bool get _selected => manager.model.id == option.id;
+  OnDeviceModelPhase get _phase => manager.snapshot.phase;
+  bool get _installed => manager.isInstalled(option.id);
 
-  Future<void> _pick(BuildContext context, OnDeviceModelOption option) async {
-    if (_locked || option.id == manager.model.id) return;
-    if (manager.snapshot.phase == OnDeviceModelPhase.ready) {
-      final params = {'name': option.name, 'size': option.sizeGb};
-      final ok = await showPaperConfirm(
-        context,
-        title: context.tr('modelSwitchTitle', params: params),
-        message: context.tr('modelSwitchBody', params: params),
-        confirmLabel: context.tr('modelSwitchConfirm'),
-      );
-      if (!ok || !context.mounted) return;
-      await manager.selectModel(option);
-      if (!context.mounted) return;
-      await startModelDownload(context, manager);
+  /// The engine chats use now. While another downloads to replace it, this
+  /// card is not the selected one but still in use.
+  bool get _inUse => manager.inUse.id == option.id;
+
+  Future<void> _onTap(BuildContext context) async {
+    if (_selected) {
+      // The selected model is missing or failed: tapping it gets it.
+      if (_phase == OnDeviceModelPhase.notInstalled ||
+          _phase == OnDeviceModelPhase.error) {
+        await startModelDownload(context, manager);
+      }
       return;
     }
+    if (_phase == OnDeviceModelPhase.checking ||
+        _phase == OnDeviceModelPhase.finalizing) {
+      return;
+    }
+    if (_inUse && manager.switchingTo != null) {
+      // Back to the engine in use: stops the download of the other one.
+      final ok = await showPaperConfirm(
+        context,
+        title: context.tr(
+          'modelStopSwitchTitle',
+          params: {'target': manager.switchingTo!.name},
+        ),
+        message: context.tr(
+          'modelStopSwitchBody',
+          params: {'name': option.name},
+        ),
+        confirmLabel: context.tr('modelStopSwitchConfirm'),
+      );
+      if (ok) await manager.selectModel(option);
+      return;
+    }
+    if (_installed) {
+      // Already here: switch now, no download.
+      await manager.selectModel(option);
+      return;
+    }
+    final params = {'name': option.name, 'size': option.sizeGb};
+    final ok = await showPaperConfirm(
+      context,
+      title: context.tr('modelGetTitle', params: params),
+      message: context.tr(
+        _phase == OnDeviceModelPhase.downloading
+            ? 'modelGetBodyStopsCurrent'
+            : manager.isReady
+            ? 'modelGetBody'
+            : 'modelGetBodyFirst',
+        params: params,
+      ),
+      confirmLabel: context.tr('modelGetConfirm'),
+    );
+    if (!ok || !context.mounted) return;
     await manager.selectModel(option);
+    if (!context.mounted) return;
+    await startModelDownload(context, manager);
+  }
+
+  Future<bool> _confirmDelete(BuildContext context) async {
+    final ok = await showPaperConfirm(
+      context,
+      title: context.tr('modelDeleteTitle', params: {'name': option.name}),
+      message: context.tr(
+        'modelDeleteBody',
+        params: {'name': option.name, 'size': option.sizeGb},
+      ),
+      confirmLabel: context.tr('modelDeleteConfirm'),
+      destructive: true,
+    );
+    if (ok) await manager.deleteOption(option);
+    return false; // The card stays; it just loses its "downloaded" tag.
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.paper;
-    final selectedId = manager.model.id;
-    final installed = manager.snapshot.phase == OnDeviceModelPhase.ready;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            context.tr('modelChooseTitle'),
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: p.inkSoft,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+    final card = _card(context);
+    // Only a downloaded model that is not in use can be deleted.
+    if (_selected || _inUse || !_installed) return card;
+    final error = Theme.of(context).colorScheme.error;
+    return Dismissible(
+      key: ValueKey('model_${option.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDelete(context),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 22),
+        decoration: BoxDecoration(
+          color: error.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(PaperRadii.card),
         ),
-        for (final option in kOnDeviceModels)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _ModelOptionCard(
-              option: option,
-              selected: option.id == selectedId,
-              inUse: installed && option.id == selectedId,
-              enabled: !_locked,
-              onTap: () => _pick(context, option),
-            ),
-          ),
-      ],
+        child: Icon(Icons.delete_outline_rounded, color: error, size: 26),
+      ),
+      child: card,
     );
   }
-}
 
-class _ModelOptionCard extends StatelessWidget {
-  const _ModelOptionCard({
-    required this.option,
-    required this.selected,
-    required this.inUse,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final OnDeviceModelOption option;
-  final bool selected;
-  final bool inUse;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _card(BuildContext context) {
     final p = context.paper;
     final radius = BorderRadius.circular(PaperRadii.card);
+    final selected = _selected;
+    final snap = manager.snapshot;
+    final dim =
+        !selected &&
+        (_phase == OnDeviceModelPhase.checking ||
+            _phase == OnDeviceModelPhase.finalizing);
+
+    String? tag;
+    if (_inUse && manager.isReady) {
+      tag = context.tr('modelOptInUse');
+    } else if (!selected && _installed) {
+      tag = context.tr('modelOptDownloaded');
+    }
+
+    Widget? status;
+    if (selected) {
+      switch (_phase) {
+        case OnDeviceModelPhase.downloading:
+          final v = snap.progress.clamp(0.0, 1.0);
+          status = _Progress(
+            label: modelDownloadSizeLabel(v, option),
+            trailing: '${(v * 100).round()}%',
+            value: v,
+            onCancel: manager.cancelInstall,
+            note: manager.switchingTo == null
+                ? null
+                : context.tr(
+                    'modelSwitchKeepUsing',
+                    params: {'name': manager.inUse.name},
+                  ),
+          );
+        case OnDeviceModelPhase.finalizing:
+          status = _Progress(
+            label: context.tr('onDeviceModelFinalizing'),
+            value: null,
+          );
+        case OnDeviceModelPhase.checking:
+          status = Row(children: [PaperLoading(size: 6)]);
+        case OnDeviceModelPhase.error:
+          status = _ActionLine(
+            icon: Icons.error_outline_rounded,
+            color: Theme.of(context).colorScheme.error,
+            text: context.tr('onDeviceModelError'),
+            action: context.tr('retry'),
+          );
+        case OnDeviceModelPhase.notInstalled:
+          status = _ActionLine(
+            icon: Icons.download_rounded,
+            color: p.coralDeep,
+            text: context.tr('modelNotDownloadedYet'),
+            action: context.tr('modelDlStartShort'),
+          );
+        case OnDeviceModelPhase.ready:
+          status = null;
+      }
+    }
+
     return Semantics(
       selected: selected,
       button: true,
-      enabled: enabled,
       child: Opacity(
-        opacity: enabled || selected ? 1 : 0.5,
+        opacity: dim ? 0.5 : 1,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: p.card,
@@ -408,78 +259,67 @@ class _ModelOptionCard extends StatelessWidget {
             type: MaterialType.transparency,
             child: InkWell(
               borderRadius: radius,
-              onTap: enabled ? onTap : null,
+              onTap: () => _onTap(context),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                option.name,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: p.ink,
-                                ),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    option.name,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                  Text(
+                                    context.tr(
+                                      'modelOptSize',
+                                      params: {'size': option.sizeGb},
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: p.inkSoft,
+                                    ),
+                                  ),
+                                  if (tag != null) _Tag(tag),
+                                ],
                               ),
+                              const SizedBox(height: 4),
                               Text(
-                                context.tr(
-                                  'modelOptSize',
-                                  params: {'size': option.sizeGb},
-                                ),
+                                context.tr(option.descriptionKey),
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
                                   color: p.inkSoft,
                                 ),
                               ),
-                              if (inUse)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: p.stampBlue,
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(
-                                    context.tr('modelOptInUse'),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.coralDeep,
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.tr(option.descriptionKey),
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: p.inkSoft,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 10),
+                        Icon(
+                          selected
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_off_rounded,
+                          color: selected ? p.coralDeep : p.cardEdge,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_off_rounded,
-                      color: selected ? p.coralDeep : p.cardEdge,
-                    ),
+                    if (status != null) ...[const SizedBox(height: 12), status],
                   ],
                 ),
               ),
@@ -487,6 +327,152 @@ class _ModelOptionCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: p.stampBlue,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: p.coralDeep,
+        ),
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({
+    required this.label,
+    required this.value,
+    this.trailing,
+    this.onCancel,
+    this.note,
+  });
+
+  /// A line under the bar, e.g. which engine keeps answering meanwhile.
+  final String? note;
+  final String label;
+  final double? value;
+  final String? trailing;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 13, color: p.inkSoft),
+                    ),
+                  ),
+                  if (trailing != null)
+                    Text(
+                      trailing!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: p.coralDeep,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              PaperProgressBar(value: value, height: 5),
+              if (note != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  note!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.35,
+                    color: p.inkSoft,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (onCancel != null)
+          IconButton(
+            tooltip: context.tr('cancel'),
+            onPressed: onCancel,
+            icon: Icon(Icons.close_rounded, color: p.inkSoft),
+          ),
+      ],
+    );
+  }
+}
+
+/// One line of state with the action the card's tap performs, so it is clear
+/// that tapping the card does it.
+class _ActionLine extends StatelessWidget {
+  const _ActionLine({
+    required this.icon,
+    required this.color,
+    required this.text,
+    required this.action,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final String action;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 13, height: 1.35, color: p.inkSoft),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: p.coralDeep,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            action,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: paperOnAccent(context),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

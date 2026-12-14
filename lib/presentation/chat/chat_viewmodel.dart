@@ -1,3 +1,4 @@
+import '../../domain/points/point_costs.dart';
 import '../../core/learning/activity_log.dart';
 import 'dart:async';
 
@@ -17,7 +18,7 @@ const String _localUserId = 'local';
 
 /// Points a single successful reply costs. The pre-send balance check and the
 /// actual charge must always use this same number.
-const int kChatReplyPointCost = 5;
+const int kChatReplyPointCost = PointCosts.chatReply;
 
 /// Short assistant line in the FRIEND's own language (no stack traces or API
 /// text). This is the friend speaking, so it follows [Character.friendLanguage]
