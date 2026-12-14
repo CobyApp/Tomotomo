@@ -82,6 +82,9 @@ void main() {
     expect(await router.onAppleUnavailable!.call(), isFalse);
     expect(manager.isReady, isFalse);
     expect(manager.inUse.needsDownload, isTrue);
+    // Still listed, so the user sees why it was left.
+    expect(OnDeviceModelConfig.options.first.id, kAppleIntelligenceModel.id);
+    expect(OnDeviceModelConfig.recommended.needsDownload, isTrue);
   });
 
   test('a plain-text reply before a broken object is kept as the reply', () {

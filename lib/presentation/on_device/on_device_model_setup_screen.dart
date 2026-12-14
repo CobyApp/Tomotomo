@@ -12,7 +12,7 @@ import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
-import 'model_download_labels.dart';
+import 'model_download_banner.dart';
 import 'start_model_download.dart';
 
 /// Pick, download and switch chat models. Everything about a model lives on
@@ -24,54 +24,102 @@ class OnDeviceModelSetupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final manager = context.watch<OnDeviceModelManager>();
-    final p = context.paper;
     return PaperScaffold(
       title: context.tr('onDeviceModelTitle'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageH,
-          AppSpacing.pageTop,
-          AppSpacing.pageH,
-          AppSpacing.pageBottom,
-        ),
+      body: Column(
         children: [
-          Center(
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: p.stampBlue,
-                shape: BoxShape.circle,
+          Expanded(child: _list(context, manager)),
+          if (manager.snapshot.phase == OnDeviceModelPhase.downloading ||
+              manager.snapshot.phase == OnDeviceModelPhase.finalizing)
+            // Card colour under the home indicator too, so the strip reaches
+            // the bottom edge instead of floating above a gap.
+            ColoredBox(
+              color: context.paper.card,
+              child: SafeArea(
+                top: false,
+                child: ModelDownloadPill(
+                  manager: manager,
+                  docked: true,
+                  onCancel: () => _confirmCancel(context, manager),
+                ),
               ),
-              child: Icon(Icons.forum_rounded, size: 30, color: p.coralDeep),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.tr('onDeviceModelHeadline'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: p.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr('modelChooseLead'),
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.5),
-          ),
-          const SizedBox(height: 22),
-          for (final option in OnDeviceModelConfig.options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _ModelCard(manager: manager, option: option),
             ),
         ],
       ),
     );
+  }
+
+  Widget _list(BuildContext context, OnDeviceModelManager manager) {
+    final p = context.paper;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageH,
+        AppSpacing.pageTop,
+        AppSpacing.pageH,
+        AppSpacing.pageBottom,
+      ),
+      children: [
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: p.stampBlue,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.forum_rounded, size: 30, color: p.coralDeep),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          // "You need an engine" read wrong while one was answering.
+          context.tr(
+            manager.isReady
+                ? 'onDeviceModelHeadlineReady'
+                : 'onDeviceModelHeadline',
+          ),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: p.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.tr('modelChooseLead'),
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: p.inkSoft, height: 1.5),
+        ),
+        const SizedBox(height: 22),
+        for (final option in OnDeviceModelConfig.options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _ModelCard(manager: manager, option: option),
+          ),
+      ],
+    );
+  }
+
+  /// Stops the download from the strip. Asks first: it may be hundreds of
+  /// MB in, and a stray tap should not throw that away.
+  Future<void> _confirmCancel(
+    BuildContext context,
+    OnDeviceModelManager manager,
+  ) async {
+    final ok = await showPaperConfirm(
+      context,
+      title: context.tr('modelDlCancelTitle'),
+      message: context.tr(
+        manager.switchingTo == null
+            ? 'modelDlCancelBody'
+            : 'modelDlCancelBodyKeep',
+        params: {'name': manager.inUse.name},
+      ),
+      confirmLabel: context.tr('modelDlCancelConfirm'),
+    );
+    if (ok) manager.cancelInstall();
   }
 }
 
@@ -203,7 +251,14 @@ class _ModelCard extends StatelessWidget {
             _phase == OnDeviceModelPhase.finalizing);
 
     String? tag;
-    if (_inUse && manager.isReady) {
+    if (selected &&
+        (_phase == OnDeviceModelPhase.downloading ||
+            _phase == OnDeviceModelPhase.finalizing)) {
+      tag = _phase == OnDeviceModelPhase.downloading
+          ? '${context.tr('modelOptDownloading')} '
+                '${(snap.progress.clamp(0.0, 1.0) * 100).round()}%'
+          : context.tr('modelOptDownloading');
+    } else if (_inUse && manager.isReady) {
       tag = context.tr('modelOptInUse');
     } else if (!selected && _installed && option.needsDownload) {
       tag = context.tr('modelOptDownloaded');
@@ -214,34 +269,20 @@ class _ModelCard extends StatelessWidget {
       status = _ActionLine(
         icon: Icons.info_outline_rounded,
         color: p.inkSoft,
-        text: context.tr(
-          AppleIntelligence.status == 'notReady'
-              ? 'modelAppleNotReady'
-              : 'modelAppleNotEnabled',
-        ),
+        text: context.tr(switch (AppleIntelligence.status) {
+          'notReady' => 'modelAppleNotReady',
+          'failed' => 'modelAppleFailed',
+          _ => 'modelAppleNotEnabled',
+        }),
         action: context.tr('modelAppleRecheck'),
       );
     } else if (selected) {
       switch (_phase) {
+        // Progress lives in the strip at the bottom of the screen; the card
+        // only says it is the one coming.
         case OnDeviceModelPhase.downloading:
-          final v = snap.progress.clamp(0.0, 1.0);
-          status = _Progress(
-            label: modelDownloadSizeLabel(v, option),
-            trailing: '${(v * 100).round()}%',
-            value: v,
-            onCancel: manager.cancelInstall,
-            note: manager.switchingTo == null
-                ? null
-                : context.tr(
-                    'modelSwitchKeepUsing',
-                    params: {'name': manager.inUse.name},
-                  ),
-          );
         case OnDeviceModelPhase.finalizing:
-          status = _Progress(
-            label: context.tr('onDeviceModelFinalizing'),
-            value: null,
-          );
+          status = null;
         case OnDeviceModelPhase.checking:
           status = Row(children: [PaperLoading(size: 6)]);
         case OnDeviceModelPhase.error:
@@ -388,77 +429,6 @@ class _Tag extends StatelessWidget {
           color: p.coralDeep,
         ),
       ),
-    );
-  }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress({
-    required this.label,
-    required this.value,
-    this.trailing,
-    this.onCancel,
-    this.note,
-  });
-
-  /// A line under the bar, e.g. which engine keeps answering meanwhile.
-  final String? note;
-  final String label;
-  final double? value;
-  final String? trailing;
-  final VoidCallback? onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.paper;
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(fontSize: 13, color: p.inkSoft),
-                    ),
-                  ),
-                  if (trailing != null)
-                    Text(
-                      trailing!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: p.coralDeep,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              PaperProgressBar(value: value, height: 5),
-              if (note != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  note!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: p.inkSoft,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (onCancel != null)
-          IconButton(
-            tooltip: context.tr('cancel'),
-            onPressed: onCancel,
-            icon: Icon(Icons.close_rounded, color: p.inkSoft),
-          ),
-      ],
     );
   }
 }

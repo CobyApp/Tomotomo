@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aichat/data/on_device/on_device_ai_runtime.dart';
 import 'package:aichat/data/on_device/on_device_model_config.dart';
 import 'package:aichat/data/on_device/on_device_model_manager.dart';
@@ -45,14 +47,20 @@ final class _Runtime implements OnDeviceAiRuntime {
   }) async {
     installedWhileInUse = OnDeviceModelConfig.current.id;
     onProgress(0.5);
+    if (hold != null) await hold!.future;
     files.add((option ?? OnDeviceModelConfig.current).fileName);
   }
 
   /// The model in use while the last download ran.
   String? installedWhileInUse;
 
+  /// When set, a download waits here, so a test can cancel it midway.
+  Completer<void>? hold;
+
   @override
-  void cancelInstall() {}
+  void cancelInstall() {
+    hold?.completeError(StateError('cancelled'));
+  }
 
   @override
   Future<void> resetDownloadState() async {}
@@ -126,6 +134,21 @@ void main() {
     expect(manager.switchingTo, isNull);
     expect(manager.model.id, 'gemma-4-e2b');
     expect(manager.snapshot.phase, OnDeviceModelPhase.ready);
+  });
+
+  test('stopping a switch midway is not shown as a failure', () async {
+    final runtime = _Runtime()..hold = Completer<void>();
+    final manager = OnDeviceModelManager(runtime);
+    await manager.initialize();
+    await manager.selectModel(OnDeviceModelConfig.byId('gemma-4-e4b'));
+    final download = manager.install();
+    await Future<void>.delayed(Duration.zero);
+    expect(manager.snapshot.phase, OnDeviceModelPhase.downloading);
+    manager.cancelInstall();
+    await download;
+    expect(manager.snapshot.phase, OnDeviceModelPhase.ready);
+    expect(manager.inUse.id, 'gemma-4-e2b');
+    expect(manager.switchingTo, isNull);
   });
 
   test('with no engine yet, picking one just selects it', () async {

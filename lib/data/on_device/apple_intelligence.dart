@@ -10,7 +10,9 @@ abstract final class AppleIntelligence {
 
   /// Last [refreshStatus] result. One of: available, deviceNotEligible,
   /// notEnabled (turned off in Settings), notReady (iOS is still preparing
-  /// the model), unavailable, unsupportedOS, unsupportedPlatform.
+  /// the model), unavailable, unsupportedOS, unsupportedPlatform; or
+  /// failed: iOS called it available but replies failed, so the app moved
+  /// to another engine (until the user rechecks or the app restarts).
   static String status = 'unsupportedPlatform';
 
   static bool get isAvailable => status == 'available';
@@ -18,7 +20,10 @@ abstract final class AppleIntelligence {
   /// Whether this iPhone can run it at all, even if it is off or not ready
   /// yet: then the option is shown with what to do.
   static bool get isSupported =>
-      status == 'available' || status == 'notEnabled' || status == 'notReady';
+      status == 'available' ||
+      status == 'notEnabled' ||
+      status == 'notReady' ||
+      status == 'failed';
 
   static Future<String> refreshStatus() async {
     if (!Platform.isIOS) return status = 'unsupportedPlatform';
