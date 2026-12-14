@@ -119,7 +119,6 @@ class SettingsTab extends StatelessWidget {
             children: [
               AppSettingsNavTile(
                 title: context.tr('settingsPrivacyPolicy'),
-                subtitle: context.tr('settingsPrivacyPolicySubtitle'),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -134,7 +133,6 @@ class SettingsTab extends StatelessWidget {
               ),
               AppSettingsNavTile(
                 title: context.tr('settingsTerms'),
-                subtitle: context.tr('settingsTermsSubtitle'),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -149,7 +147,6 @@ class SettingsTab extends StatelessWidget {
               ),
               AppSettingsNavTile(
                 title: context.tr('settingsMarketing'),
-                subtitle: context.tr('settingsMarketingSubtitle'),
                 onTap: () {
                   Navigator.push(
                     context,

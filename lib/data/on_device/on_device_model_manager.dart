@@ -9,11 +9,41 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/locale/languages.dart';
 import '../../core/notifications/local_notifications.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
+import 'apple_intelligence.dart';
 import 'on_device_ai_runtime.dart';
 import 'on_device_model_config.dart';
+import 'on_device_runtime_router.dart';
 
 class OnDeviceModelManager extends ChangeNotifier {
-  OnDeviceModelManager(this._runtime);
+  OnDeviceModelManager(this._runtime) {
+    final runtime = _runtime;
+    if (runtime is OnDeviceRuntimeRouter) {
+      runtime.onAppleUnavailable = _fallBackFromApple;
+    }
+  }
+
+  /// Apple Intelligence failed to run although iOS called it available.
+  /// Moves to the best downloaded engine on the device; with none, selects
+  /// the recommended one so the app offers to download it.
+  Future<bool> _fallBackFromApple() async {
+    // Not offered again this session, nor picked as the recommendation.
+    AppleIntelligence.status = 'unavailable';
+    await _refreshInstalled();
+    final downloaded = OnDeviceModelConfig.byPreference
+        .where((o) => o.needsDownload && isInstalled(o.id))
+        .firstOrNull;
+    if (downloaded != null) {
+      await selectModel(downloaded);
+      return isReady && inUse.id == downloaded.id;
+    }
+    await _setTarget(null);
+    await OnDeviceModelConfig.select(OnDeviceModelConfig.recommended);
+    _inUseReady = false;
+    _setSnapshot(
+      const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
+    );
+    return false;
+  }
 
   final OnDeviceAiRuntime _runtime;
   bool _installInFlight = false;
@@ -40,6 +70,7 @@ class OnDeviceModelManager extends ChangeNotifier {
       }
     } catch (_) {}
   }
+
   OnDeviceModelSnapshot _snapshot = const OnDeviceModelSnapshot(
     phase: OnDeviceModelPhase.checking,
   );
@@ -93,10 +124,7 @@ class OnDeviceModelManager extends ChangeNotifier {
   /// test, and the annotation would flag its one legitimate use.
   void debugMarkReadyForScreenshots() {
     _setSnapshot(
-      const OnDeviceModelSnapshot(
-        phase: OnDeviceModelPhase.ready,
-        progress: 1,
-      ),
+      const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.ready, progress: 1),
     );
   }
 
@@ -104,9 +132,22 @@ class OnDeviceModelManager extends ChangeNotifier {
     try {
       await OnDeviceModelConfig.load();
       await _runtime.initialize();
-      final installed = await _runtime.isModelInstalled();
-      _inUseReady = installed;
+      await _deleteRetiredModels();
+      var installed = await _runtime.isModelInstalled();
       await _refreshInstalled();
+      if (!installed && !OnDeviceModelConfig.hasSavedChoice) {
+        // Nothing chosen yet, so the recommended model was assumed; an
+        // install from before the choice existed has another one already.
+        // Keep using it rather than asking for a download.
+        final have = OnDeviceModelConfig.byPreference
+            .where((o) => isInstalled(o.id))
+            .firstOrNull;
+        if (have != null) {
+          await OnDeviceModelConfig.select(have);
+          installed = await _runtime.isModelInstalled();
+        }
+      }
+      _inUseReady = installed;
       if (installed) {
         // A switch whose download had not finished: resumeIfInterrupted picks
         // it up, and the engine in use answers meanwhile.
@@ -138,14 +179,40 @@ class OnDeviceModelManager extends ChangeNotifier {
     }
   }
 
+  /// Frees the space of models no longer offered (see [kRetiredModels]).
+  Future<void> _deleteRetiredModels() async {
+    for (final option in kRetiredModels) {
+      try {
+        if (await _runtime.isOptionInstalled(option)) {
+          await _runtime.deleteOption(option);
+        }
+      } catch (e) {
+        debugPrint('Removing retired ${option.id} failed: $e');
+      }
+    }
+  }
+
   final Set<String> _installed = {};
 
   /// Whether the model [id] is on the device, selected or not.
   bool isInstalled(String id) => _installed.contains(id);
 
+  /// Checks again which engines can run here, e.g. after the user turned on
+  /// Apple Intelligence in Settings.
+  Future<void> refreshAvailability() async {
+    await AppleIntelligence.refreshStatus();
+    await _refreshInstalled();
+    if (model.family == OnDeviceModelFamily.apple && isInstalled(model.id)) {
+      _inUseReady = true;
+      _setSnapshot(_inUseSnapshot);
+    } else {
+      notifyListeners();
+    }
+  }
+
   Future<void> _refreshInstalled() async {
     final found = <String>{};
-    for (final option in kOnDeviceModels) {
+    for (final option in OnDeviceModelConfig.options) {
       try {
         if (await _runtime.isOptionInstalled(option)) found.add(option.id);
       } catch (_) {}
@@ -333,7 +400,9 @@ class OnDeviceModelManager extends ChangeNotifier {
       _inUseReady = ok;
       _setSnapshot(
         OnDeviceModelSnapshot(
-          phase: ok ? OnDeviceModelPhase.ready : OnDeviceModelPhase.notInstalled,
+          phase: ok
+              ? OnDeviceModelPhase.ready
+              : OnDeviceModelPhase.notInstalled,
           progress: ok ? 1 : 0,
           backend: _runtime.activeBackend,
         ),

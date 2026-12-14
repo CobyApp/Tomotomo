@@ -19,6 +19,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
   InferenceModel? _model;
   Future<void> _queue = Future<void>.value();
   String? _activeBackend;
+
   /// Before several models could be kept, this held the one verified hash.
   /// Still read, so an E2B verified by an older build is not hashed again.
   static const _verifiedPreference = 'gemma4_e2b_artifact_verified';
@@ -59,6 +60,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     ).fromNetwork(OnDeviceModelConfig.downloadUri.toString()).install();
     _gemmaActiveFile = OnDeviceModelConfig.fileName;
   }
+
   // Download group used by flutter_gemma's SmartDownloader.
   static const _downloadGroup = 'smart_downloads';
 
@@ -73,6 +75,8 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
         OnDeviceModelFamily.qwen => ModelType.qwen,
         // flutter_gemma appends /no_think for qwen3 so it answers directly.
         OnDeviceModelFamily.qwen3 => ModelType.qwen3,
+        // Never reaches this runtime: OnDeviceRuntimeRouter sends it to iOS.
+        OnDeviceModelFamily.apple => ModelType.general,
       };
 
   /// Qwen3 can still open its reply with an (empty) `<think>` block even when
@@ -95,6 +99,17 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
   @override
   Future<bool> isModelInstalled() async {
     if (!await FlutterGemma.isModelInstalled(OnDeviceModelConfig.fileName)) {
+      return false;
+    }
+    if (await _verifyInstalledArtifact(OnDeviceModelConfig.current)) {
+      return true;
+    }
+    // The check reads the file flutter_gemma has active. With several models
+    // on the device that can be another one (the last downloaded, say) than
+    // the one selected: make the selected one active and look again.
+    try {
+      await _activateCurrent();
+    } catch (_) {
       return false;
     }
     return _verifyInstalledArtifact(OnDeviceModelConfig.current);
@@ -127,10 +142,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
             modelType: _typeOf(target),
             fileType: ModelFileType.litertlm,
           )
-          .fromNetwork(
-            target.downloadUri,
-            foreground: true,
-          )
+          .fromNetwork(target.downloadUri, foreground: true)
           .withCancelToken(_cancelToken!)
           .withProgress((value) => onProgress(value / 100))
           .install();
@@ -304,8 +316,7 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
         .firstOrNull;
     if (path == null) return false;
     final file = File(path);
-    if (!await file.exists() ||
-        await file.length() != option.byteCount) {
+    if (!await file.exists() || await file.length() != option.byteCount) {
       return false;
     }
 

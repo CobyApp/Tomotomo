@@ -42,15 +42,13 @@ class ChatGenerationRegistry extends ChangeNotifier {
     // `.ignore()` because this derived future is bookkeeping only: a failing
     // generation's error belongs to the caller, who gets `future` itself. Left
     // unignored it counted as a second, unhandled copy of the same error.
-    future
-        .whenComplete(() {
-          if (identical(_inFlight[roomId], future)) {
-            _inFlight.remove(roomId);
-            _completions++;
-            notifyListeners();
-          }
-        })
-        .ignore();
+    future.whenComplete(() {
+      if (identical(_inFlight[roomId], future)) {
+        _inFlight.remove(roomId);
+        _completions++;
+        notifyListeners();
+      }
+    }).ignore();
     return future;
   }
 

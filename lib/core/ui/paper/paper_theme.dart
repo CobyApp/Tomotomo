@@ -175,8 +175,8 @@ abstract final class PaperTheme {
         ),
       ),
       // Floating paper toast (replaces Flutter's default brown inverse-surface
-      // snackbar). `showCloseIcon` puts a dismiss "X" on every snackbar so the
-      // user can close them the moment they're in the way.
+      // snackbar). No close X by default: short toasts go away by themselves,
+      // and an X on "Saved." was clutter. Long ones can opt in.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: colors.ink,
@@ -189,7 +189,7 @@ abstract final class PaperTheme {
           fontSize: 14,
         ),
         actionTextColor: colors.paperBg,
-        showCloseIcon: true,
+        showCloseIcon: false,
         closeIconColor: colors.paperBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),

@@ -108,15 +108,6 @@ class _PointsSummaryCardState extends State<PointsSummaryCard> {
               busy: _watching || adLoading,
               onPressed: adReady ? _watchAd : null,
             ),
-            if (!adReady) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  context.tr('adEarnNotReady'),
-                  style: TextStyle(color: p.inkSoft, fontSize: 12),
-                ),
-              ),
-            ],
             const SizedBox(height: 8),
             Center(
               child: Text(

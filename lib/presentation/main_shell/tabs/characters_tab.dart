@@ -184,6 +184,34 @@ class CharactersTabState extends State<CharactersTab>
               onRetry: _load,
               retryLabel: context.tr('retry'),
             )
+          : friends.isEmpty
+          // Centred, like the word book's empty state, with the one way to
+          // add a friend right under the text.
+          ? Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageH,
+                  vertical: AppSpacing.pageTop,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PaperEmptyState(
+                      icon: Icons.person_add_alt_1_rounded,
+                      title: context.tr('charactersEmptyTitle'),
+                      subtitle: context.tr('charactersEmptyHint'),
+                    ),
+                    const SizedBox(height: 16),
+                    PaperButton(
+                      label: context.tr('friendsNew'),
+                      icon: Icons.add_rounded,
+                      expand: false,
+                      onPressed: _openCreateCharacter,
+                    ),
+                  ],
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.pageH,
@@ -192,26 +220,10 @@ class CharactersTabState extends State<CharactersTab>
                 AppSpacing.pageBottom,
               ),
               children: [
-                if (friends.isEmpty) ...[
-                  PaperEmptyState(
-                    icon: Icons.person_add_alt_1_rounded,
-                    title: context.tr('charactersEmptyTitle'),
-                    subtitle: context.tr('charactersEmptyHint'),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: PaperButton(
-                      label: context.tr('friendsNew'),
-                      icon: Icons.add_rounded,
-                      expand: false,
-                      onPressed: _openCreateCharacter,
-                    ),
-                  ),
-                ] else
-                  for (final r in friends) ...[
-                    _friendCard(r),
-                    const SizedBox(height: AppSpacing.listGap),
-                  ],
+                for (final r in friends) ...[
+                  _friendCard(r),
+                  const SizedBox(height: AppSpacing.listGap),
+                ],
               ],
             ),
     );

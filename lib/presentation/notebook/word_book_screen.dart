@@ -278,9 +278,8 @@ class WordBookScreenState extends State<WordBookScreen>
           setState(() {
             _items.removeWhere((x) => x.id == e.id);
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.trRead('notebookWordDeleted'))),
-          );
+          // Confirmed in a dialog already; a "Deleted" toast on top was a
+          // second confirmation of the same thing.
           _syncHomeWidgetFromLocalData();
           // A delete can empty a segment, which changes the chip row — it was
           // pushed to the widget but never refreshed on screen.
