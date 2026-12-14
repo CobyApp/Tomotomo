@@ -350,7 +350,8 @@ class AppStrings {
     'modelSwitchConfirm': '바꾸고 받기',
     'xPreviewSearching': '프로필을 찾는 중…',
     'xPreviewNotFound': '프로필을 찾지 못했어요. 아이디를 확인하거나 잠시 후 다시 해 주세요.',
-    'modelOptQwenDesc': '가장 가벼워요. 저장 공간이 부족할 때 좋지만, 대화와 학습 노트가 덜 정확할 수 있어요.',
+    'modelOptQwenDesc': '가벼운 편이에요. 저장 공간이 부족할 때 좋지만, 대화와 학습 노트가 덜 정확할 수 있어요.',
+    'modelOptQwen3Desc': '제일 작아요. 오래된 폰이나 공간이 아주 적을 때 쓰세요. 대화가 짧고 학습 노트가 자주 틀릴 수 있어요.',
   };
 
   static const Map<String, String> _ja = {
@@ -698,7 +699,8 @@ class AppStrings {
     'modelSwitchConfirm': '切り替えてダウンロード',
     'xPreviewSearching': 'プロフィールを探しています…',
     'xPreviewNotFound': 'プロフィールが見つかりませんでした。IDを確かめるか、少したってからもう一度試してください。',
-    'modelOptQwenDesc': 'いちばん軽いです。容量が少ないときに向いていますが、会話や学習ノートの精度は下がることがあります。',
+    'modelOptQwenDesc': '軽めです。容量が少ないときに向いていますが、会話や学習ノートの精度は下がることがあります。',
+    'modelOptQwen3Desc': 'いちばん小さいです。古いスマホや空き容量がとても少ないとき向け。会話は短めで、学習ノートはよく間違えることがあります。',
   };
 
   static const Map<String, String> _en = {
@@ -1070,7 +1072,8 @@ class AppStrings {
     'modelSwitchConfirm': 'Switch and download',
     'xPreviewSearching': 'Looking up the profile…',
     'xPreviewNotFound': 'Couldn\'t find that profile. Check the handle, or try again in a moment.',
-    'modelOptQwenDesc': 'The lightest. Good when space is tight, but chats and study notes may be less accurate.',
+    'modelOptQwenDesc': 'Light. Good when space is tight, but chats and study notes may be less accurate.',
+    'modelOptQwen3Desc': 'The smallest. For older phones or very little space. Replies are short and study notes are often wrong.',
   };
 
   static const Map<String, String> _zh = {
@@ -1420,7 +1423,8 @@ class AppStrings {
     'modelSwitchConfirm': '切换并下载',
     'xPreviewSearching': '正在查找主页…',
     'xPreviewNotFound': '没有找到这个主页。请检查账号，或稍后再试。',
-    'modelOptQwenDesc': '最轻巧。适合存储空间不足时使用，但对话和学习笔记可能不够准确。',
+    'modelOptQwenDesc': '较轻巧。适合存储空间不足时使用，但对话和学习笔记可能不够准确。',
+    'modelOptQwen3Desc': '最小。适合旧手机或空间很少时使用。回复较短，学习笔记常有错误。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four

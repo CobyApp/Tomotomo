@@ -69,9 +69,15 @@ void main() {
     expect(manager.snapshot.phase, OnDeviceModelPhase.ready);
   });
 
-  test('the light model is listed first but is not the default', () {
-    expect(kOnDeviceModels.first.id, 'qwen2.5-1.5b');
-    expect(kOnDeviceModels.first.family, OnDeviceModelFamily.qwen);
+  test('the lightest model is listed first but is not the default', () {
+    expect(kOnDeviceModels.map((m) => m.id), [
+      'qwen3-0.6b',
+      'qwen2.5-1.5b',
+      'gemma-4-e2b',
+      'gemma-4-e4b',
+    ]);
+    final sizes = kOnDeviceModels.map((m) => m.byteCount).toList();
+    expect(sizes, [...sizes]..sort(), reason: 'listed lightest first');
     expect(OnDeviceModelConfig.byId('unknown').id, 'gemma-4-e2b');
     expect(
       kOnDeviceModels.first.byteCount,
