@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/learning/speaker.dart';
 import '../../core/locale/languages.dart';
 
 import '../../core/home_widget/notebook_home_widget_sync.dart';
@@ -304,14 +305,42 @@ class WordBookScreenState extends State<WordBookScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(word, style: wordStyle),
-                    if (reading != null && reading.isNotEmpty && reading != word)
-                      Text('($reading)', style: readingStyle),
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text(word, style: wordStyle),
+                          if (reading != null &&
+                              reading.isNotEmpty &&
+                              reading != word)
+                            Text('($reading)', style: readingStyle),
+                        ],
+                      ),
+                    ),
+                    if (word != '—')
+                      // Pulls the 44pt tap target into the card's padding so
+                      // the icon lines up with the text edge.
+                      Transform.translate(
+                        offset: const Offset(10, 0),
+                        child: IconButton(
+                          tooltip: context.tr(
+                            'noteWordListenA11y',
+                            params: {'word': word},
+                          ),
+                          onPressed: () =>
+                              Speaker.instance.speak(word, e.notebookLang),
+                          icon: Icon(
+                            Icons.volume_up_rounded,
+                            size: 22,
+                            color: p.inkSoft,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 if (hasGlossLine) ...[
