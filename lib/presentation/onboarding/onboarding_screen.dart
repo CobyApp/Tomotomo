@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../data/on_device/on_device_model_config.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -595,7 +596,7 @@ class WelcomePage extends StatelessWidget {
               ),
               _Point(
                 icon: Icons.lock_rounded,
-                text: context.tr('onboardingPointPrivate'),
+                text: context.tr('onboardingPointPrivate', params: {'size': OnDeviceModelConfig.sizeGb}),
               ),
             ],
           ),

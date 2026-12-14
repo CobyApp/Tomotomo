@@ -10,6 +10,7 @@ import '../../core/locale/languages.dart';
 import '../../core/notifications/local_notifications.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import 'on_device_ai_runtime.dart';
+import 'on_device_model_config.dart';
 
 class OnDeviceModelManager extends ChangeNotifier {
   OnDeviceModelManager(this._runtime);
@@ -64,6 +65,7 @@ class OnDeviceModelManager extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
+      await OnDeviceModelConfig.load();
       await _runtime.initialize();
       final installed = await _runtime.isModelInstalled();
       _setSnapshot(
@@ -188,6 +190,31 @@ class OnDeviceModelManager extends ChangeNotifier {
         _setError(error);
       }
     }
+  }
+
+  OnDeviceModelOption get model => OnDeviceModelConfig.current;
+
+  /// Switches to [option]. The model in use (installed or half downloaded) is
+  /// removed first: phones have no room for two multi-GB files, and the
+  /// runtime only ever looks for the selected one. Leaves the phase at
+  /// notInstalled; the caller starts the download.
+  Future<void> selectModel(OnDeviceModelOption option) async {
+    if (option.id == model.id) return;
+    if (_snapshot.phase == OnDeviceModelPhase.downloading) {
+      _runtime.cancelInstall();
+    }
+    try {
+      if (_snapshot.phase == OnDeviceModelPhase.ready) {
+        await _runtime.deleteModel();
+      }
+      await _runtime.resetDownloadState();
+    } catch (error) {
+      debugPrint('Clearing the old model failed: $error');
+    }
+    await OnDeviceModelConfig.select(option);
+    _setSnapshot(
+      const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
+    );
   }
 
   Future<void> _notifyReady() async {

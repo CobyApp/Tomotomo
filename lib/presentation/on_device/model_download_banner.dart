@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/on_device/on_device_model_config.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/ui/app_tokens.dart';
@@ -103,10 +104,10 @@ class ModelDownloadPill extends StatelessWidget {
       subtitle = null;
     } else if (waiting) {
       title = context.tr('modelDlWaitingWifi');
-      subtitle = context.tr('modelDlWaitingWifiHint');
+      subtitle = context.tr('modelDlWaitingWifiHint', params: {'size': OnDeviceModelConfig.sizeGb});
     } else if (idle) {
       title = context.tr('modelDlNotInstalledShort');
-      subtitle = context.tr('modelDlNotInstalledHint');
+      subtitle = context.tr('modelDlNotInstalledHint', params: {'size': OnDeviceModelConfig.sizeGb});
     } else {
       title = context.tr('modelDlStarting');
       subtitle = null;
