@@ -4,6 +4,8 @@ import 'package:aichat/data/on_device/on_device_model_config.dart';
 import 'package:aichat/data/on_device/on_device_model_manager.dart';
 import 'package:aichat/data/on_device/on_device_runtime_router.dart';
 import 'package:aichat/data/repositories/ai_response_parser.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,10 +38,13 @@ final class _Downloaded implements OnDeviceAiRuntime {
   @override
   String? get activeBackend => 'gpu';
   @override
+  Future<void> dispose() async {}
+  @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('$i');
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() async {
     AppleIntelligence.status = 'unsupportedPlatform';
@@ -85,6 +90,38 @@ void main() {
     // Still listed, so the user sees why it was left.
     expect(OnDeviceModelConfig.options.first.id, kAppleIntelligenceModel.id);
     expect(OnDeviceModelConfig.recommended.needsDownload, isTrue);
+  });
+
+  test('Apple Intelligence asked for while preparing is used once ready',
+      () async {
+    const channel = MethodChannel('tomotomo/apple_intelligence');
+    var iosSays = 'notReady';
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return iosSays;
+      return null;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    final manager = OnDeviceModelManager(
+      OnDeviceRuntimeRouter(_Downloaded()),
+    );
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    AppleIntelligence.status = 'notReady';
+    manager.wantApple();
+    expect(manager.inUse.id, 'gemma-4-e2b');
+
+    iosSays = 'available';
+    AppleIntelligence.status = 'available';
+    await manager.refreshAvailability();
+    expect(manager.inUse.id, kAppleIntelligenceModel.id);
+    expect(manager.isReady, isTrue);
+    expect(manager.appleWanted, isFalse);
   });
 
   test('a plain-text reply before a broken object is kept as the reply', () {

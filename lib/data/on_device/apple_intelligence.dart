@@ -24,13 +24,12 @@ abstract final class AppleIntelligence {
       status == 'available' ||
       status == 'notEnabled' ||
       status == 'notReady' ||
-      status == 'failed' ||
-      // iOS 26+ but off for a reason iOS did not name (region, language,
-      // a newer reason): listed with a pointer to Settings, not hidden.
-      status == 'unavailable';
+      status == 'failed';
 
   static Future<String> refreshStatus() async {
-    if (!Platform.isIOS) return status = 'unsupportedPlatform';
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return status = 'unsupportedPlatform';
+    }
     try {
       status = await _channel.invokeMethod<String>('status') ?? 'unavailable';
     } on MissingPluginException {
