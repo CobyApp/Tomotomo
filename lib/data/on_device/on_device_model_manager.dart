@@ -44,8 +44,45 @@ class OnDeviceModelManager extends ChangeNotifier {
     phase: OnDeviceModelPhase.checking,
   );
 
+  /// State of [model], the engine on the user's card: the one in use, or the
+  /// one downloading to replace it.
   OnDeviceModelSnapshot get snapshot => _snapshot;
-  bool get isReady => _snapshot.isReady;
+
+  /// Whether chats work now. True while another engine downloads, as long as
+  /// the one in use is on the device.
+  bool get isReady => _inUseReady || _snapshot.isReady;
+
+  /// The engine on the device that answers until a download replaces it.
+  bool _inUseReady = false;
+
+  /// An engine downloading while the one in use keeps answering. Becomes the
+  /// one in use once it is downloaded and verified.
+  OnDeviceModelOption? _target;
+  static const _targetKey = 'on_device_model_target_id';
+
+  /// The model chats use right now.
+  OnDeviceModelOption get inUse => OnDeviceModelConfig.current;
+
+  /// The model being downloaded to replace [inUse], if any.
+  OnDeviceModelOption? get switchingTo => _target;
+
+  Future<void> _setTarget(OnDeviceModelOption? option) async {
+    _target = option;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      option == null
+          ? await prefs.remove(_targetKey)
+          : await prefs.setString(_targetKey, option.id);
+    } catch (_) {}
+  }
+
+  OnDeviceModelSnapshot get _inUseSnapshot => OnDeviceModelSnapshot(
+    phase: _inUseReady
+        ? OnDeviceModelPhase.ready
+        : OnDeviceModelPhase.notInstalled,
+    progress: _inUseReady ? 1 : 0,
+    backend: _runtime.activeBackend,
+  );
 
   /// Presents the model as installed without touching the runtime.
   ///
@@ -68,6 +105,25 @@ class OnDeviceModelManager extends ChangeNotifier {
       await OnDeviceModelConfig.load();
       await _runtime.initialize();
       final installed = await _runtime.isModelInstalled();
+      _inUseReady = installed;
+      await _refreshInstalled();
+      if (installed) {
+        // A switch whose download had not finished: resumeIfInterrupted picks
+        // it up, and the engine in use answers meanwhile.
+        String? id;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          id = prefs.getString(_targetKey);
+        } catch (_) {}
+        if (id != null && id != inUse.id && !isInstalled(id)) {
+          _target = OnDeviceModelConfig.byId(id);
+          _setSnapshot(
+            const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
+          );
+          return;
+        }
+        await _setTarget(null);
+      }
       _setSnapshot(
         OnDeviceModelSnapshot(
           phase: installed
@@ -82,6 +138,23 @@ class OnDeviceModelManager extends ChangeNotifier {
     }
   }
 
+  final Set<String> _installed = {};
+
+  /// Whether the model [id] is on the device, selected or not.
+  bool isInstalled(String id) => _installed.contains(id);
+
+  Future<void> _refreshInstalled() async {
+    final found = <String>{};
+    for (final option in kOnDeviceModels) {
+      try {
+        if (await _runtime.isOptionInstalled(option)) found.add(option.id);
+      } catch (_) {}
+    }
+    _installed
+      ..clear()
+      ..addAll(found);
+  }
+
   Future<void> install() async {
     if (_installInFlight) return;
     _installInFlight = true;
@@ -93,8 +166,10 @@ class OnDeviceModelManager extends ChangeNotifier {
     _setSnapshot(
       const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.downloading),
     );
+    final target = _target;
     try {
       await _runtime.installModel(
+        option: target,
         onProgress: (progress) {
           if (_snapshot.phase != OnDeviceModelPhase.downloading) return;
           _setSnapshot(
@@ -114,6 +189,13 @@ class OnDeviceModelManager extends ChangeNotifier {
           ),
         ),
       );
+      _installed.add(model.id);
+      if (target != null) {
+        // Switch now; the next reply opens the new engine.
+        await OnDeviceModelConfig.select(target);
+        await _setTarget(null);
+      }
+      _inUseReady = true;
       _setSnapshot(
         OnDeviceModelSnapshot(
           phase: OnDeviceModelPhase.ready,
@@ -157,6 +239,12 @@ class OnDeviceModelManager extends ChangeNotifier {
     // again on its own — the user cancelled and the app overruled them.
     unawaited(_setInstallDesired(false));
     _runtime.cancelInstall();
+    if (_target != null) {
+      // Back to the engine in use, which never stopped working.
+      unawaited(_setTarget(null));
+      _setSnapshot(_inUseSnapshot);
+      return;
+    }
     _setSnapshot(
       const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
     );
@@ -166,6 +254,8 @@ class OnDeviceModelManager extends ChangeNotifier {
     try {
       await _setInstallDesired(false);
       await _runtime.deleteModel();
+      _inUseReady = false;
+      _installed.remove(inUse.id);
       _setSnapshot(
         const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
       );
@@ -192,29 +282,78 @@ class OnDeviceModelManager extends ChangeNotifier {
     }
   }
 
-  OnDeviceModelOption get model => OnDeviceModelConfig.current;
+  OnDeviceModelOption get model => _target ?? OnDeviceModelConfig.current;
 
-  /// Switches to [option]. The model in use (installed or half downloaded) is
-  /// removed first: phones have no room for two multi-GB files, and the
-  /// runtime only ever looks for the selected one. Leaves the phase at
-  /// notInstalled; the caller starts the download.
+  /// Switches to [option]. Downloaded engines stay on the device, so
+  /// switching back is instant. If [option] is already here it is used at
+  /// once. If not, the engine in use keeps answering while [option]
+  /// downloads (the caller starts it), and the switch happens when it is
+  /// done. Any other download in progress stops.
   Future<void> selectModel(OnDeviceModelOption option) async {
     if (option.id == model.id) return;
-    if (_snapshot.phase == OnDeviceModelPhase.downloading) {
+    final wasDownloading =
+        _snapshot.phase == OnDeviceModelPhase.downloading ||
+        _snapshot.phase == OnDeviceModelPhase.finalizing;
+    if (wasDownloading) {
       _runtime.cancelInstall();
+      unawaited(_setInstallDesired(false));
+      try {
+        await _runtime.resetDownloadState();
+      } catch (_) {}
     }
-    try {
-      if (_snapshot.phase == OnDeviceModelPhase.ready) {
-        await _runtime.deleteModel();
+    if (option.id == inUse.id) {
+      await _setTarget(null);
+      _setSnapshot(_inUseSnapshot);
+      return;
+    }
+    if (!isInstalled(option.id)) {
+      if (_inUseReady) {
+        await _setTarget(option);
+      } else {
+        // Nothing to keep using: this simply becomes the selected engine.
+        await _setTarget(null);
+        await OnDeviceModelConfig.select(option);
       }
-      await _runtime.resetDownloadState();
-    } catch (error) {
-      debugPrint('Clearing the old model failed: $error');
+      _setSnapshot(
+        const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
+      );
+      return;
     }
+    await _setTarget(null);
     await OnDeviceModelConfig.select(option);
     _setSnapshot(
-      const OnDeviceModelSnapshot(phase: OnDeviceModelPhase.notInstalled),
+      const OnDeviceModelSnapshot(
+        phase: OnDeviceModelPhase.finalizing,
+        progress: 1,
+      ),
     );
+    try {
+      final ok = await _runtime.activateInstalled();
+      if (!ok) _installed.remove(option.id);
+      _inUseReady = ok;
+      _setSnapshot(
+        OnDeviceModelSnapshot(
+          phase: ok ? OnDeviceModelPhase.ready : OnDeviceModelPhase.notInstalled,
+          progress: ok ? 1 : 0,
+          backend: _runtime.activeBackend,
+        ),
+      );
+    } catch (error) {
+      _inUseReady = false;
+      _setError(error);
+    }
+  }
+
+  /// Removes a model that is on the device but not in use.
+  Future<void> deleteOption(OnDeviceModelOption option) async {
+    if (option.id == inUse.id || option.id == _target?.id) return;
+    try {
+      await _runtime.deleteOption(option);
+    } catch (error) {
+      debugPrint('Deleting ${option.id} failed: $error');
+    }
+    await _refreshInstalled();
+    notifyListeners();
   }
 
   Future<void> _notifyReady() async {

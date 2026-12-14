@@ -2,9 +2,19 @@ import 'package:aichat/data/on_device/on_device_ai_runtime.dart';
 import 'package:aichat/data/repositories/litert_lm_ai_repository_impl.dart';
 import 'package:aichat/domain/entities/character.dart';
 import 'package:flutter/material.dart';
+import 'package:aichat/data/on_device/on_device_model_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeRuntime implements OnDeviceAiRuntime {
+
+  @override
+  Future<bool> isOptionInstalled(OnDeviceModelOption option) async => false;
+
+  @override
+  Future<bool> activateInstalled() async => true;
+
+  @override
+  Future<void> deleteOption(OnDeviceModelOption option) async {}
   /// A fully compliant sheet: Korean explanations, 4 entries, Hiragana
   /// readings — so the happy path needs no repair generation.
   String response =
@@ -32,6 +42,7 @@ final class _FakeRuntime implements OnDeviceAiRuntime {
   Future<void> initialize() async {}
   @override
   Future<void> installModel({
+    OnDeviceModelOption? option,
     required void Function(double progress) onProgress,
     void Function()? onVerifying,
   }) async {}
@@ -63,6 +74,15 @@ final class _FakeRuntime implements OnDeviceAiRuntime {
 /// Returns a study sheet in the WRONG language (Japanese) on the first call,
 /// then a correct Korean study sheet on the repair pass.
 final class _WrongStudySheetLangRuntime implements OnDeviceAiRuntime {
+
+  @override
+  Future<bool> isOptionInstalled(OnDeviceModelOption option) async => false;
+
+  @override
+  Future<bool> activateInstalled() async => true;
+
+  @override
+  Future<void> deleteOption(OnDeviceModelOption option) async {}
   int generationCount = 0;
 
   @override
@@ -79,6 +99,7 @@ final class _WrongStudySheetLangRuntime implements OnDeviceAiRuntime {
   Future<void> initialize() async {}
   @override
   Future<void> installModel({
+    OnDeviceModelOption? option,
     required void Function(double progress) onProgress,
     void Function()? onVerifying,
   }) async {}
@@ -111,6 +132,15 @@ final class _WrongStudySheetLangRuntime implements OnDeviceAiRuntime {
 /// First reply carries a deficient study sheet ([badSheet]); the repair pass
 /// then returns a proper Korean sheet.
 final class _DeficientSheetRuntime implements OnDeviceAiRuntime {
+
+  @override
+  Future<bool> isOptionInstalled(OnDeviceModelOption option) async => false;
+
+  @override
+  Future<bool> activateInstalled() async => true;
+
+  @override
+  Future<void> deleteOption(OnDeviceModelOption option) async {}
   _DeficientSheetRuntime(this.badSheet);
 
   final String badSheet;
@@ -130,6 +160,7 @@ final class _DeficientSheetRuntime implements OnDeviceAiRuntime {
   Future<void> initialize() async {}
   @override
   Future<void> installModel({
+    OnDeviceModelOption? option,
     required void Function(double progress) onProgress,
     void Function()? onVerifying,
   }) async {}

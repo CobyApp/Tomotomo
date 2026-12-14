@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../data/on_device/on_device_model_config.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/ui/app_tokens.dart';
-import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
@@ -35,19 +33,12 @@ class ModelDownloadBanner extends StatelessWidget {
             phase == OnDeviceModelPhase.error ||
             phase == OnDeviceModelPhase.notInstalled;
         if (!visible) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.navDockInset,
-            0,
-            AppSpacing.navDockInset,
-            8,
-          ),
-          child: ModelDownloadPill(
-            manager: manager,
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => const OnDeviceModelSetupScreen(),
-              ),
+        return ModelDownloadPill(
+          manager: manager,
+          docked: true,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const OnDeviceModelSetupScreen(),
             ),
           ),
         );
@@ -65,7 +56,12 @@ class ModelDownloadPill extends StatelessWidget {
     required this.manager,
     this.onTap,
     this.waitingForWifi = false,
+    this.docked = false,
   });
+
+  /// Sits flush on top of the tab bar as one strip with it, instead of a
+  /// floating card over the page.
+  final bool docked;
 
   final OnDeviceModelManager manager;
   final VoidCallback? onTap;
@@ -96,71 +92,65 @@ class ModelDownloadPill extends StatelessWidget {
     } else if (failed) {
       title = context.tr('modelDlFailedShort');
       subtitle = context.tr('modelDlFailedHint');
+    } else if (downloading && manager.switchingTo != null) {
+      // Switching engines: the one in use still answers meanwhile.
+      title = context.tr(
+        'modelDlSwitching',
+        params: {'name': manager.switchingTo!.name},
+      );
+      subtitle =
+          '${modelDownloadSizeLabel(progress, manager.model)} · ${context.tr('modelDlKeepChatting')}';
     } else if (downloading) {
       title = context.tr('modelDlProgress');
-      subtitle = modelDownloadSizeLabel(progress);
+      subtitle = modelDownloadSizeLabel(progress, manager.model);
     } else if (finalizing) {
       title = context.tr('onDeviceModelFinalizing');
       subtitle = null;
     } else if (waiting) {
       title = context.tr('modelDlWaitingWifi');
-      subtitle = context.tr('modelDlWaitingWifiHint', params: {'size': OnDeviceModelConfig.sizeGb});
+      subtitle = context.tr(
+        'modelDlWaitingWifiHint',
+        params: {'size': manager.model.sizeGb},
+      );
     } else if (idle) {
       title = context.tr('modelDlNotInstalledShort');
-      subtitle = context.tr('modelDlNotInstalledHint', params: {'size': OnDeviceModelConfig.sizeGb});
+      subtitle = context.tr(
+        'modelDlNotInstalledHint',
+        params: {'size': manager.model.sizeGb},
+      );
     } else {
       title = context.tr('modelDlStarting');
       subtitle = null;
     }
 
     final Widget lead;
-    if (ready) {
-      lead = Icon(Icons.check_circle_rounded, size: 20, color: p.coralDeep);
-    } else if (failed) {
-      lead = Icon(
-        Icons.error_outline_rounded,
-        size: 20,
-        color: Theme.of(context).colorScheme.error,
-      );
-    } else if (waiting) {
-      lead = Icon(Icons.wifi_rounded, size: 20, color: p.coralDeep);
-    } else if (idle) {
-      lead = Icon(Icons.download_rounded, size: 20, color: p.coralDeep);
+    if (downloading || finalizing || (!ready && !failed && !idle)) {
+      lead = _Ring(value: downloading ? progress : null);
     } else {
-      // Intrinsic width of PaperLoading(size: s) is 4.2*s, so 5 fits 22px.
-      lead = const SizedBox(
-        width: 22,
-        height: 20,
-        child: Center(child: PaperLoading(size: 5)),
+      lead = _Badge(
+        icon: ready
+            ? Icons.check_rounded
+            : failed
+            ? Icons.priority_high_rounded
+            : waiting
+            ? Icons.wifi_rounded
+            : Icons.arrow_downward_rounded,
+        color: failed ? Theme.of(context).colorScheme.error : p.coralDeep,
       );
     }
 
     Widget? trailing;
     if (failed || idle) {
-      trailing = TextButton(
+      trailing = _ActionChip(
+        label: context.tr(
+          failed
+              ? 'retry'
+              : waiting
+              ? 'modelDlStartNow'
+              : 'modelDlStartShort',
+        ),
         // Same path as every other download button: asks on mobile data.
-        onPressed: () => startModelDownload(context, manager),
-        style: TextButton.styleFrom(
-          foregroundColor: p.coralDeep,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          // shrinkWrap drops Material's own padding, so the declared minimum is
-          // the whole tap target for recovering a failed install.
-          minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: TextStyle(
-            fontFamily: bodyFontFamily(),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        child: Text(
-          context.tr(
-            failed
-                ? 'retry'
-                : waiting
-                ? 'modelDlStartNow'
-                : 'modelDlStartShort',
-          ),
-        ),
+        onTap: () => startModelDownload(context, manager),
       );
     } else if (downloading) {
       trailing = Text(
@@ -168,71 +158,170 @@ class ModelDownloadPill extends StatelessWidget {
         style: TextStyle(
           color: p.coralDeep,
           fontWeight: FontWeight.w700,
-          fontSize: 13,
+          fontSize: 14,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
     }
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: paperCardShadow(context),
-          ),
+    final row = Row(
+      children: [
+        lead,
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  lead,
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: p.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        if (subtitle != null)
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: p.inkSoft,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (trailing != null) ...[const SizedBox(width: 8), trailing],
-                ],
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: p.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
               ),
-              if (downloading || finalizing) ...[
-                const SizedBox(height: 8),
-                PaperProgressBar(
-                  value: finalizing ? null : progress,
-                  height: 4,
+              if (subtitle != null) ...[
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.inkSoft,
+                    fontSize: 12,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 10), trailing],
+      ],
+    );
+
+    if (docked) {
+      return Material(
+        color: p.card,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: p.cardEdge)),
+            ),
+            child: row,
+          ),
+        ),
+      );
+    }
+    return Material(
+      color: p.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.cardEdge),
+          ),
+          child: row,
+        ),
+      ),
+    );
+  }
+}
+
+/// Download progress as a thin ring around an arrow: reads at a glance and
+/// takes one line, where a bar under two lines of text took three.
+class _Ring extends StatelessWidget {
+  const _Ring({required this.value});
+
+  /// Null spins: starting, or verifying the finished file.
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: value,
+              strokeWidth: 2.6,
+              strokeCap: StrokeCap.round,
+              backgroundColor: p.stampBlue,
+              color: p.coralDeep,
+            ),
+          ),
+          Icon(Icons.arrow_downward_rounded, size: 15, color: p.coralDeep),
+        ],
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 17, color: color),
+    );
+  }
+}
+
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.paper;
+    return Material(
+      color: p.coralDeep,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          // The whole chip is the tap target, at least the platform minimum.
+          constraints: const BoxConstraints(minHeight: kMinTapTarget - 8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: paperOnAccent(context),
+                  fontFamily: bodyFontFamily(),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
           ),
         ),
       ),

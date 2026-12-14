@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:background_downloader/background_downloader.dart'
     show FileDownloader, PermissionType;
 import 'package:flutter/material.dart';
-import '../../data/on_device/on_device_model_config.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/network_kind.dart';
@@ -30,7 +29,10 @@ Future<bool> startModelDownload(
   // Read everything needed from context before the first await.
   final language = context.read<LocaleNotifier>().languageCode;
   final title = context.tr('modelDlCellularTitle');
-  final message = context.tr('modelDlCellularBody', params: {'size': OnDeviceModelConfig.sizeGb});
+  final message = context.tr(
+    'modelDlCellularBody',
+    params: {'size': manager.model.sizeGb},
+  );
   final confirm = context.tr('modelDlCellularConfirm');
   final cancel = context.tr('modelDlCellularLater');
 

@@ -19,15 +19,56 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
   InferenceModel? _model;
   Future<void> _queue = Future<void>.value();
   String? _activeBackend;
+  /// Before several models could be kept, this held the one verified hash.
+  /// Still read, so an E2B verified by an older build is not hashed again.
   static const _verifiedPreference = 'gemma4_e2b_artifact_verified';
+
+  /// SHA-256 of every model file verified on this device.
+  static const _verifiedListPreference = 'model_artifacts_verified';
+
+  static bool _isVerified(SharedPreferences prefs, String sha) =>
+      prefs.getString(_verifiedPreference) == sha ||
+      (prefs.getStringList(_verifiedListPreference) ?? const []).contains(sha);
+
+  static Future<void> _setVerified(
+    SharedPreferences prefs,
+    String sha,
+    bool verified,
+  ) async {
+    final list = {...?prefs.getStringList(_verifiedListPreference)};
+    verified ? list.add(sha) : list.remove(sha);
+    await prefs.setStringList(_verifiedListPreference, list.toList());
+    if (!verified && prefs.getString(_verifiedPreference) == sha) {
+      await prefs.remove(_verifiedPreference);
+    }
+  }
+
+  /// The file the loaded [_model] was opened from; a different selection
+  /// must reopen it.
+  String? _modelFile;
+
+  /// The file flutter_gemma last made active, when this runtime changed it.
+  /// A finished background download makes the new file active before the
+  /// app switches to it; opening a model in that gap must not pick it up.
+  String? _gemmaActiveFile;
+
+  Future<void> _activateCurrent() async {
+    await FlutterGemma.installModel(
+      modelType: _modelType,
+      fileType: ModelFileType.litertlm,
+    ).fromNetwork(OnDeviceModelConfig.downloadUri.toString()).install();
+    _gemmaActiveFile = OnDeviceModelConfig.fileName;
+  }
   // Download group used by flutter_gemma's SmartDownloader.
   static const _downloadGroup = 'smart_downloads';
 
   @override
   String? get activeBackend => _activeBackend;
 
-  static ModelType get _modelType =>
-      switch (OnDeviceModelConfig.current.family) {
+  static ModelType get _modelType => _typeOf(OnDeviceModelConfig.current);
+
+  static ModelType _typeOf(OnDeviceModelOption option) =>
+      switch (option.family) {
         OnDeviceModelFamily.gemma4 => ModelType.gemma4,
         OnDeviceModelFamily.qwen => ModelType.qwen,
         // flutter_gemma appends /no_think for qwen3 so it answers directly.
@@ -56,14 +97,16 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     if (!await FlutterGemma.isModelInstalled(OnDeviceModelConfig.fileName)) {
       return false;
     }
-    return _verifyInstalledArtifact();
+    return _verifyInstalledArtifact(OnDeviceModelConfig.current);
   }
 
   @override
   Future<void> installModel({
+    OnDeviceModelOption? option,
     required void Function(double progress) onProgress,
     void Function()? onVerifying,
   }) async {
+    final target = option ?? OnDeviceModelConfig.current;
     _cancelToken = CancelToken();
     // Resume, don't restart. iOS runs the download in a background URLSession
     // that keeps going while the app is backgrounded or even after it's killed,
@@ -81,21 +124,22 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     }
     try {
       await FlutterGemma.installModel(
-            modelType: _modelType,
+            modelType: _typeOf(target),
             fileType: ModelFileType.litertlm,
           )
           .fromNetwork(
-            OnDeviceModelConfig.downloadUri.toString(),
+            target.downloadUri,
             foreground: true,
           )
           .withCancelToken(_cancelToken!)
           .withProgress((value) => onProgress(value / 100))
           .install();
+      _gemmaActiveFile = target.fileName;
       // The download is complete; hashing the ~2.59GB artifact takes tens of
       // seconds. Signal the UI so 100% isn't perceived as a frozen download.
       onVerifying?.call();
-      if (!await _verifyInstalledArtifact(forceHash: true)) {
-        await _deleteInstalledArtifact();
+      if (!await _verifyInstalledArtifact(target, forceHash: true)) {
+        await _deleteInstalledArtifact(target);
         throw const FormatException('다운로드한 대화 엔진의 무결성 검증에 실패했습니다.');
       }
     } finally {
@@ -168,21 +212,54 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
   }
 
   @override
+  Future<bool> isOptionInstalled(OnDeviceModelOption option) async {
+    try {
+      return await FlutterGemma.isModelInstalled(option.fileName);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> activateInstalled() async {
+    await _model?.close();
+    _model = null;
+    _activeBackend = null;
+    // flutter_gemma skips the download for a file it already has and just
+    // makes it the active model.
+    await _activateCurrent();
+    return _verifyInstalledArtifact(OnDeviceModelConfig.current);
+  }
+
+  @override
+  Future<void> deleteOption(OnDeviceModelOption option) async {
+    if (option.fileName == OnDeviceModelConfig.fileName) {
+      throw StateError('delete the selected model with deleteModel');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await _setVerified(preferences, option.sha256, false);
+    if (await FlutterGemma.isModelInstalled(option.fileName)) {
+      await FlutterGemma.uninstallModel(option.fileName);
+    }
+    await _deleteEngineCaches(option.fileName);
+  }
+
+  @override
   Future<void> deleteModel() async {
     await _model?.close();
     _model = null;
     _activeBackend = null;
-    await _deleteInstalledArtifact();
+    await _deleteInstalledArtifact(OnDeviceModelConfig.current);
   }
 
-  Future<void> _deleteInstalledArtifact() async {
+  Future<void> _deleteInstalledArtifact(OnDeviceModelOption option) async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_verifiedPreference);
-    if (await FlutterGemma.isModelInstalled(OnDeviceModelConfig.fileName)) {
-      await FlutterGemma.uninstallModel(OnDeviceModelConfig.fileName);
+    await _setVerified(preferences, option.sha256, false);
+    if (await FlutterGemma.isModelInstalled(option.fileName)) {
+      await FlutterGemma.uninstallModel(option.fileName);
       await FlutterGemmaPlugin.instance.modelManager.clearModelCache();
     }
-    await _deleteEngineCaches(OnDeviceModelConfig.fileName);
+    await _deleteEngineCaches(option.fileName);
   }
 
   /// LiteRT-LM writes compiled weight and program caches next to the app's
@@ -214,45 +291,52 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
     return name.contains('cache');
   }
 
-  Future<bool> _verifyInstalledArtifact({bool forceHash = false}) async {
+  Future<bool> _verifyInstalledArtifact(
+    OnDeviceModelOption option, {
+    bool forceHash = false,
+  }) async {
     final manager = FlutterGemmaPlugin.instance.modelManager;
     final spec = manager.activeInferenceModel;
     if (spec == null) return false;
     final paths = await manager.getModelFilePaths(spec);
     final path = paths?.values
-        .where((value) => value.endsWith(OnDeviceModelConfig.fileName))
+        .where((value) => value.endsWith(option.fileName))
         .firstOrNull;
     if (path == null) return false;
     final file = File(path);
     if (!await file.exists() ||
-        await file.length() != OnDeviceModelConfig.byteCount) {
+        await file.length() != option.byteCount) {
       return false;
     }
 
     final preferences = await SharedPreferences.getInstance();
-    if (!forceHash &&
-        preferences.getString(_verifiedPreference) ==
-            OnDeviceModelConfig.sha256) {
+    if (!forceHash && _isVerified(preferences, option.sha256)) {
       return true;
     }
     final digest = await Isolate.run(() async {
       final value = await sha256.bind(File(path).openRead()).first;
       return value.toString();
     });
-    final valid = digest == OnDeviceModelConfig.sha256;
+    final valid = digest == option.sha256;
     if (valid) {
-      await preferences.setString(
-        _verifiedPreference,
-        OnDeviceModelConfig.sha256,
-      );
+      await _setVerified(preferences, option.sha256, true);
     }
     return valid;
   }
 
   Future<InferenceModel> _getModel(int maxTokens) async {
     final existing = _model;
-    if (existing != null && existing.maxTokens == maxTokens) return existing;
+    final file = OnDeviceModelConfig.fileName;
+    if (existing != null &&
+        existing.maxTokens == maxTokens &&
+        _modelFile == file) {
+      return existing;
+    }
     await existing?.close();
+    if (_gemmaActiveFile != null && _gemmaActiveFile != file) {
+      await _activateCurrent();
+    }
+    _modelFile = file;
     final model = await FlutterGemma.getActiveModel(
       maxTokens: maxTokens,
       preferredBackend: PreferredBackend.gpu,

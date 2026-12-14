@@ -1,5 +1,6 @@
 import 'package:hive_ce/hive.dart';
 import '../../core/ads/ad_config.dart';
+import '../../domain/points/point_costs.dart';
 import '../../domain/repositories/points_repository.dart';
 
 /// Outcome of a rewarded-ad reward attempt against the daily cap.
@@ -19,7 +20,10 @@ class LocalPointsRepositoryImpl implements PointsRepository {
   LocalPointsRepositoryImpl(this._box);
   final Box _box;
 
-  int get _balance => (_box.get('balance') as num?)?.toInt() ?? 0;
+  /// A wallet never written to is a new user's, who starts with
+  /// [PointCosts.startingBalance].
+  int get _balance =>
+      (_box.get('balance') as num?)?.toInt() ?? PointCosts.startingBalance;
   Future<void> _setBalance(int v) => _box.put('balance', v);
 
   @override
@@ -52,8 +56,6 @@ class LocalPointsRepositoryImpl implements PointsRepository {
     await _setBalance(_balance - amount);
     return SpendPointsOutcome(ok: true, balance: _balance);
   }
-
-
 
   /// Credits an arbitrary reward (used by rewarded ads in Phase 3). Returns new balance.
   Future<int> creditReward(int points) async {

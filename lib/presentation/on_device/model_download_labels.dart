@@ -4,8 +4,10 @@ import '../../data/on_device/on_device_model_config.dart';
 ///
 /// A bare percentage on a ~2.6GB download looks frozen for minutes at a time;
 /// showing real megabytes moving is what tells the user it is still working.
-String modelDownloadSizeLabel(double progress) {
-  final total = OnDeviceModelConfig.byteCount;
+/// [model] is the one downloading, which during a switch is not the one in
+/// use.
+String modelDownloadSizeLabel(double progress, [OnDeviceModelOption? model]) {
+  final total = (model ?? OnDeviceModelConfig.current).byteCount;
   final done = (total * progress.clamp(0.0, 1.0)).round();
   return '${_gb(done)} / ${_gb(total)}GB';
 }

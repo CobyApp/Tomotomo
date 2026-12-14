@@ -14,7 +14,6 @@ import 'domain/repositories/saved_expression_repository.dart';
 import 'data/celebrity_persona/celebrity_persona_suggester.dart';
 import 'data/chat_background/chat_background_store.dart';
 import 'data/on_device/on_device_model_manager.dart';
-import 'presentation/on_device/model_gate.dart';
 import 'presentation/main_shell/main_shell.dart';
 import 'presentation/locale/locale_notifier.dart';
 import 'presentation/locale/friend_language_notifier.dart';
@@ -132,8 +131,10 @@ class App extends StatelessWidget {
                 ),
               );
             },
-            // Onboarding first, then the chat engine: the main screen opens
-            // only once the model is installed, since every friend needs it.
+            // The model downloads in the background (started during
+            // onboarding). The app is not blocked on it: each feature that
+            // needs it says so and shows the progress (chat input, X import),
+            // and the setup screen lists what waits for it.
             home: Consumer<OnboardingNotifier>(
               builder: (context, onboarding, _) {
                 if (onboarding.isLoading) {
@@ -142,7 +143,7 @@ class App extends StatelessWidget {
                 if (onboarding.onboarded == false) {
                   return const OnboardingScreen();
                 }
-                return ModelGate(child: MainShell(initialTab: initialTab));
+                return MainShell(initialTab: initialTab);
               },
             ),
           );

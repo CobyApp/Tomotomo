@@ -240,7 +240,6 @@ class _ChatScreenContent extends StatelessWidget {
     required this.onMessageCountChanged,
   });
 
-
   /// Chat options as a reliable bottom sheet (background / report / leave).
   Future<void> _showChatOptions(BuildContext context) async {
     final action = await showPaperSheet<String>(
@@ -467,48 +466,53 @@ class _ModelGateBar extends StatelessWidget {
         ? context.tr('chatModelChecking')
         : context.tr('chatModelNotReady');
 
-    final bar = SafeArea(
-      top: false,
-      child: InkWell(
-        onTap: downloading
-            ? null
-            : () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const OnDeviceModelSetupScreen(),
-                ),
-              ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: p.card,
-            border: Border(top: BorderSide(color: p.cardEdge)),
-          ),
-          child: Row(
-            children: [
-              if (downloading)
-                // Intrinsic width of PaperLoading(size: s) is 4.2*s (3 dots +
-                // 2 gaps): size 5 → 21px, fits. size 6 in an 18px box overflowed.
-                SizedBox(
-                  width: 22,
-                  height: 18,
-                  child: Center(child: PaperLoading(size: 5)),
-                )
-              else
-                Icon(Icons.download_rounded, size: 18, color: p.coralDeep),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: p.inkSoft,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
+    // The card colour runs under the home indicator too: SafeArea inside a
+    // plain box left a strip of page background below the bar.
+    final bar = ColoredBox(
+      color: p.card,
+      child: SafeArea(
+        top: false,
+        child: InkWell(
+          onTap: downloading
+              ? null
+              : () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OnDeviceModelSetupScreen(),
                   ),
                 ),
-              ),
-              if (!downloading)
-                Icon(Icons.chevron_right_rounded, color: p.inkSoft),
-            ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: p.card,
+              border: Border(top: BorderSide(color: p.cardEdge)),
+            ),
+            child: Row(
+              children: [
+                if (downloading)
+                  // Intrinsic width of PaperLoading(size: s) is 4.2*s (3 dots +
+                  // 2 gaps): size 5 → 21px, fits. size 6 in an 18px box overflowed.
+                  SizedBox(
+                    width: 22,
+                    height: 18,
+                    child: Center(child: PaperLoading(size: 5)),
+                  )
+                else
+                  Icon(Icons.download_rounded, size: 18, color: p.coralDeep),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: p.inkSoft,
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                if (!downloading)
+                  Icon(Icons.chevron_right_rounded, color: p.inkSoft),
+              ],
+            ),
           ),
         ),
       ),
