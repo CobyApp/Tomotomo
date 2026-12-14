@@ -272,6 +272,7 @@ class _ModelCard extends StatelessWidget {
         text: context.tr(switch (AppleIntelligence.status) {
           'notReady' => 'modelAppleNotReady',
           'failed' => 'modelAppleFailed',
+          'unavailable' => 'modelAppleUnavailable',
           _ => 'modelAppleNotEnabled',
         }),
         action: context.tr('modelAppleRecheck'),

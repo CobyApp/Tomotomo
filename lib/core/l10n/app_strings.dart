@@ -394,6 +394,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': '지금까지 받은 부분은 지워지고, {name}(으)로 계속 대화해요.',
     'modelDlCancelConfirm': '멈추기',
     'onDeviceModelHeadlineReady': '친구와 대화할 엔진을 골라요',
+    'modelAppleUnavailable': '이 기기에서 지금은 Apple Intelligence를 쓸 수 없어요. 설정 > Apple Intelligence 및 Siri에서 켜져 있는지, 기기 언어를 지원하는지 확인해 주세요.',
   };
 
   static const Map<String, String> _ja = {
@@ -785,6 +786,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': 'ここまでの分は消え、{name}で会話を続けます。',
     'modelDlCancelConfirm': '止める',
     'onDeviceModelHeadlineReady': '友だちと話すエンジンを選ぶ',
+    'modelAppleUnavailable': 'この端末では今、Apple Intelligenceを使えません。設定 > Apple IntelligenceとSiri でオンになっているか、言語に対応しているか確認してください。',
   };
 
   static const Map<String, String> _en = {
@@ -1200,6 +1202,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': 'What\'s been downloaded so far will be removed, and you\'ll keep chatting with {name}.',
     'modelDlCancelConfirm': 'Stop',
     'onDeviceModelHeadlineReady': 'Pick the engine your friends talk with',
+    'modelAppleUnavailable': 'Apple Intelligence can\'t be used on this device right now. Check Settings > Apple Intelligence & Siri, and that your device language is supported.',
   };
 
   static const Map<String, String> _zh = {
@@ -1593,6 +1596,7 @@ class AppStrings {
     'modelDlCancelBodyKeep': '已下载的部分会被删除，继续用 {name} 聊天。',
     'modelDlCancelConfirm': '停止',
     'onDeviceModelHeadlineReady': '选择和朋友聊天的引擎',
+    'modelAppleUnavailable': '这台设备目前无法使用 Apple Intelligence。请在 设置 > Apple 智能与 Siri 中确认已开启，并确认设备语言受支持。',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four
