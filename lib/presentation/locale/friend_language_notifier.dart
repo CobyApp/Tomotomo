@@ -3,12 +3,13 @@ import '../../core/locale/languages.dart';
 import '../../core/locale/study_language.dart';
 import '../../domain/repositories/profile_repository.dart';
 
-/// Resolves which language's friends the user practices with.
+/// The language the user last practised: the language of the friend they
+/// most recently made or talked to. Never asked for — each friend has their
+/// own language — it only picks sensible defaults: the word book's first
+/// segment, the home widget, and a new friend's language.
 ///
-/// Onboarding lets the user pick this explicitly (Japanese vs Korean friend).
-/// When a choice was made it wins; otherwise we fall back to deriving the
-/// target language from the app UI language (backward-compatible for users
-/// who existed before onboarding shipped).
+/// Before anything is recorded it falls back to a guess from the app
+/// language.
 class FriendLanguageNotifier extends ChangeNotifier {
   FriendLanguageNotifier(this._profileRepo);
 
@@ -30,9 +31,9 @@ class FriendLanguageNotifier extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Persists a new friend-language choice and updates the in-memory value.
+  /// Records [code] as the language just practised.
   Future<void> setLanguage(String code) async {
-    if (!kSupportedLanguages.contains(code)) return;
+    if (!kSupportedLanguages.contains(code) || code == _chosen) return;
     await _profileRepo.setFriendLanguage(code);
     _chosen = code;
     notifyListeners();

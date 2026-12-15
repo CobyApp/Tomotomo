@@ -14,18 +14,15 @@ import '../../domain/repositories/character_record_repository.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../character_form/edit_character_screen.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
-import '../../data/chat_background/chat_background.dart';
-import '../../data/chat_background/chat_background_presets.dart';
-import '../../data/chat_background/chat_background_store.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../on_device/on_device_model_setup_screen.dart';
+import '../locale/friend_language_notifier.dart';
 import '../locale/l10n_context.dart';
 import '../locale/locale_notifier.dart';
 import '../points/points_topup_prompt.dart';
-import 'friend_voice_screen.dart';
+import '../../core/ui/paper/paper_scaffold.dart';
 import 'chat_message_report.dart';
-import 'chat_background_picker.dart';
 import 'chat_viewmodel.dart';
 import 'widgets/chat_list.dart';
 import 'widgets/chat_input.dart';
@@ -56,20 +53,22 @@ class _ChatScreenState extends State<ChatScreen>
   late AnimationController _controller;
   final ScrollController _scrollController = ScrollController();
   late final ChatViewModel _viewModel;
-  late final ChatBackgroundStore _bgStore;
-  late ChatBackground _background;
 
   @override
   void initState() {
     super.initState();
-    _bgStore = context.read<ChatBackgroundStore>();
-    _background = _bgStore.get(widget.character.id);
     _viewModel = ChatViewModel(
       character: widget.character,
       chatRepository: widget.chatRepository,
       aiChatRepository: widget.aiChatRepository,
       onInsufficientPoints: _onInsufficientPoints,
       appUiLanguageCode: context.read<LocaleNotifier>().languageCode,
+    );
+    // Talking to this friend makes theirs the language practised lately.
+    unawaited(
+      context.read<FriendLanguageNotifier>().setLanguage(
+        widget.character.friendLanguage,
+      ),
     );
     final draft = widget.initialDraft?.trim() ?? '';
     if (draft.isNotEmpty) {
@@ -116,14 +115,12 @@ class _ChatScreenState extends State<ChatScreen>
             character: widget.character,
             scrollController: _scrollController,
             chatRoomId: viewModel.chatRoomId,
-            background: _background,
             onReportRoom: (ctx) => confirmAndReportChatRoom(
               ctx,
               character: widget.character,
               chatRoomId: viewModel.chatRoomId,
             ),
             onLeaveRoom: (ctx) => _confirmLeaveRoom(ctx, viewModel),
-            onOpenBackground: _openBackgroundPicker,
             onEditFriend: _editFriend,
             onMessageCountChanged: _onMessageCountChanged,
           );
@@ -156,18 +153,6 @@ class _ChatScreenState extends State<ChatScreen>
         ),
       ),
     );
-  }
-
-  Future<void> _openBackgroundPicker(BuildContext context) async {
-    final result = await openChatBackgroundPicker(
-      context,
-      characterId: widget.character.id,
-      current: _background,
-      store: _bgStore,
-    );
-    if (result != null && mounted) {
-      setState(() => _background = result);
-    }
   }
 
   Future<void> _confirmLeaveRoom(
@@ -248,7 +233,6 @@ class _ChatScreenContent extends StatelessWidget {
   final Character character;
   final ScrollController scrollController;
   final String? chatRoomId;
-  final ChatBackground background;
 
   /// Lets the stateful parent decide whether the list grew — this widget has no
   /// state of its own, and scrolling on every rebuild yanked a user reading
@@ -256,16 +240,13 @@ class _ChatScreenContent extends StatelessWidget {
   final void Function(int count) onMessageCountChanged;
   final Future<void> Function(BuildContext context) onReportRoom;
   final Future<void> Function(BuildContext context) onLeaveRoom;
-  final Future<void> Function(BuildContext context) onOpenBackground;
 
   const _ChatScreenContent({
     required this.character,
     required this.scrollController,
     required this.chatRoomId,
-    required this.background,
     required this.onReportRoom,
     required this.onLeaveRoom,
-    required this.onOpenBackground,
     required this.onEditFriend,
     required this.onMessageCountChanged,
   });
@@ -283,16 +264,6 @@ class _ChatScreenContent extends StatelessWidget {
             icon: Icons.edit_outlined,
             label: sheetCtx.tr('chatMenuEditFriend'),
             onTap: () => Navigator.of(sheetCtx).pop('edit'),
-          ),
-          PaperSheetAction(
-            icon: Icons.record_voice_over_outlined,
-            label: sheetCtx.tr('chatMenuVoice'),
-            onTap: () => Navigator.of(sheetCtx).pop('voice'),
-          ),
-          PaperSheetAction(
-            icon: Icons.wallpaper_rounded,
-            label: sheetCtx.tr('chatMenuBackground'),
-            onTap: () => Navigator.of(sheetCtx).pop('background'),
           ),
           PaperSheetAction(
             icon: Icons.flag_outlined,
@@ -313,14 +284,6 @@ class _ChatScreenContent extends StatelessWidget {
     switch (action) {
       case 'edit':
         await onEditFriend(context);
-      case 'voice':
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => FriendVoiceScreen(character: character),
-          ),
-        );
-      case 'background':
-        await onOpenBackground(context);
       case 'report':
         await onReportRoom(context);
       case 'leave':
@@ -332,9 +295,7 @@ class _ChatScreenContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.paper;
 
-    return buildChatBackground(
-      context,
-      background,
+    return PaperBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -348,11 +309,8 @@ class _ChatScreenContent extends StatelessWidget {
           foregroundColor: p.ink,
           leading: IconButton(
             tooltip: context.tr('back'),
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: p.ink,
-              size: 20,
-            ),
+            // The platform's own back arrow, as on every other screen.
+            icon: Icon(Icons.adaptive.arrow_back, color: p.ink),
             onPressed: () => Navigator.pop(context),
           ),
           title: Row(

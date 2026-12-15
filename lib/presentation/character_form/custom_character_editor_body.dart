@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../domain/entities/character.dart';
+import '../chat/friend_voice_screen.dart';
 import '../../core/learning/speaker.dart';
 import '../../data/voice/voice_traits.dart';
 import '../../core/image/image_crop.dart';
@@ -358,6 +360,11 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         // first and then returned early on `!mounted`, so closing the screen at
         // that moment cost 10 points and produced no friend.
         await repo.createCharacter(record);
+        if (mounted) {
+          unawaited(
+            context.read<FriendLanguageNotifier>().setLanguage(_language),
+          );
+        }
         // A friend from X gets a voice that suits their profile, in the
         // language they ended up with.
         final traits = _voiceTraits;
@@ -796,6 +803,54 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     );
   }
 
+  // ── Voice (editing only: a new friend has no id to save it under) ──
+  Widget _voiceSection(BuildContext context) {
+    final p = context.paper;
+    final existing = _existing!;
+    return _SectionCard(
+      icon: Icons.record_voice_over_outlined,
+      title: context.tr('chatMenuVoice'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.tr('friendVoiceEditHint'),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: p.inkSoft, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          PaperButton(
+            secondary: true,
+            icon: Icons.graphic_eq_rounded,
+            label: context.tr('friendVoiceEditButton'),
+            // The language picked above, even before saving: the voices on
+            // offer depend on it.
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => FriendVoiceScreen(
+                  character: Character.fromRecord(
+                    CharacterRecord(
+                      id: existing.id,
+                      name: _nameController.text.trim().isEmpty
+                          ? existing.name
+                          : _nameController.text.trim(),
+                      language: _language,
+                      level: _level,
+                      avatarUrl: _avatarUrl,
+                      createdAt: existing.createdAt,
+                      updatedAt: existing.updatedAt,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ── Manual editable form (secondary create path + editing) ────
   Widget _buildManualForm(BuildContext context, {required bool isEdit}) {
     final p = context.paper;
@@ -880,6 +935,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
           _languageSection(context),
           const SizedBox(height: 16),
           _levelSection(context),
+          if (isEdit) ...[const SizedBox(height: 16), _voiceSection(context)],
           const SizedBox(height: 28),
           _primaryButton(
             context,

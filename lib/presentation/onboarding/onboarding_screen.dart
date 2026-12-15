@@ -84,8 +84,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _welcomePage = 0;
   static const _namePage = 1;
-  static const _friendPage = 3; // after the language step (2)
-  static const _pageCount = 4;
+  static const _friendPage = 2;
+  static const _pageCount = 3;
   bool get _onLastPage => _page == _friendPage;
 
   bool get _nextBlocked => switch (_page) {
@@ -127,16 +127,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _bootstrap() async {
-    // 1) App language follows the device locale (no question asked).
+    // 1) App language follows the phone (no question asked).
     try {
       final p = await context.read<ProfileRepository>().getProfile(
         _localUserId,
       );
       if (p != null && mounted) {
-        final devLang = normalizeLang(
-          WidgetsBinding.instance.platformDispatcher.locale.languageCode,
-        );
-        await context.read<LocaleNotifier>().setAppLanguage(devLang, p);
+        await context.read<LocaleNotifier>().setAppLanguage(kFollowDevice, p);
         // Pre-fill the learner's name if a profile already has one.
         final existingName = p.displayName?.trim() ?? '';
         if (existingName.isNotEmpty && _myNameController.text.isEmpty) {
@@ -395,14 +392,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       focusNode: _myNameFocus,
                       onSubmitted: _next,
                     ),
-                    _StudyLanguagePage(
-                      selected: _studyLanguage,
-                      onSelected: (code) =>
-                          setState(() => _studyLanguage = code),
-                    ),
                     _FirstFriendPage(
                       nameController: _nameController,
                       tagline: _tagline,
+                      language: _studyLanguage,
+                      // The example friend follows the language picked; a
+                      // name the user typed is kept.
+                      onLanguage: (code) {
+                        setState(() => _studyLanguage = code);
+                        _prefillFirstFriend();
+                      },
                       level: _level,
                       onLevel: (v) => setState(() => _level = v),
                       avatarPath: _avatarPath,
@@ -475,7 +474,7 @@ class _StepHeader extends StatelessWidget {
           IconButton(
             onPressed: onBack,
             tooltip: context.tr('back'),
-            icon: Icon(Icons.arrow_back_rounded, color: p.ink),
+            icon: Icon(Icons.adaptive.arrow_back, color: p.ink),
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -597,7 +596,10 @@ class WelcomePage extends StatelessWidget {
               ),
               _Point(
                 icon: Icons.lock_rounded,
-                text: context.tr('onboardingPointPrivate', params: {'size': OnDeviceModelConfig.sizeGb}),
+                text: context.tr(
+                  'onboardingPointPrivate',
+                  params: {'size': OnDeviceModelConfig.sizeGb},
+                ),
               ),
             ],
           ),
@@ -743,121 +745,14 @@ class _ProfilePage extends StatelessWidget {
 }
 
 /// Step 2: the language to learn.
-class _StudyLanguagePage extends StatelessWidget {
-  const _StudyLanguagePage({required this.selected, required this.onSelected});
-
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: _stepPadding,
-      children: [
-        _StepTitle(
-          title: context.tr('onboardingStudyTitle'),
-          subtitle: context.tr('onboardingStudySubtitle'),
-        ),
-        const SizedBox(height: 22),
-        for (final code in kSupportedLanguageList) ...[
-          _LangCard(
-            symbol: _stampSymbol(code),
-            label: languageEndonym(code),
-            selected: selected == code,
-            onTap: () => onSelected(code),
-          ),
-          const SizedBox(height: 10),
-        ],
-      ],
-    );
-  }
-
-  static String _stampSymbol(String code) => switch (code) {
-    'ja' => 'あ',
-    'en' => 'A',
-    'zh' => '中',
-    _ => '한',
-  };
-}
-
-class _LangCard extends StatelessWidget {
-  const _LangCard({
-    required this.symbol,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String symbol;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.paper;
-    // Opaque light-pink tint when selected (pre-blended so it never composites
-    // dark over the Material below), plus a coral border for a clear state.
-    final selectedFill = p.stampBlue;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? selectedFill : p.card,
-          borderRadius: BorderRadius.circular(PaperRadii.card),
-          border: Border.all(
-            color: selected ? p.coralDeep : Colors.transparent,
-            width: 2,
-          ),
-          boxShadow: selected ? null : paperCardShadow(context),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? p.card : p.stampBlue,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                symbol,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: p.coralDeep,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: p.ink,
-                ),
-              ),
-            ),
-            if (selected)
-              Icon(Icons.check_circle_rounded, color: p.coralDeep, size: 24),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Step 3: meet the first friend. Name, photo and level only; the rest comes
+/// Step 2: meet the first friend. Name, photo, language and level only; the rest comes
 /// from the example and is edited later on the friend's screen.
 class _FirstFriendPage extends StatelessWidget {
   const _FirstFriendPage({
     required this.nameController,
     required this.tagline,
+    required this.language,
+    required this.onLanguage,
     required this.level,
     required this.onLevel,
     required this.avatarPath,
@@ -868,12 +763,26 @@ class _FirstFriendPage extends StatelessWidget {
 
   final TextEditingController nameController;
   final String tagline;
+  final String language;
+  final ValueChanged<String> onLanguage;
   final String level;
   final ValueChanged<String> onLevel;
   final String? avatarPath;
   final bool pickingAvatar;
   final VoidCallback onPickAvatar;
   final VoidCallback onClearAvatar;
+
+  Widget _label(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: context.paper.ink,
+      ),
+    ),
+  );
 
   static const _levels = [
     ('beginner', 'levelBeginner'),
@@ -981,6 +890,20 @@ class _FirstFriendPage extends StatelessWidget {
               ],
             ],
           ),
+        ),
+        const SizedBox(height: 22),
+        _label(context, context.tr('friendLangSectionTitle')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final code in kSupportedLanguageList)
+              PaperChip(
+                label: languageEndonym(code),
+                selected: language == code,
+                onTap: () => onLanguage(code),
+              ),
+          ],
         ),
         const SizedBox(height: 22),
         Padding(

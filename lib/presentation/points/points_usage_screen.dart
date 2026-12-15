@@ -79,7 +79,6 @@ class _PointsUsageScreenState extends State<PointsUsageScreen> {
     final balance = points.balance;
     return PaperScaffold(
       title: context.tr('pointsHelpTitle'),
-      subtitle: context.tr('pointsHelpLead'),
       transparentBackground: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -142,13 +141,6 @@ class _PointsUsageScreenState extends State<PointsUsageScreen> {
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          PaperCard(
-            child: Text(
-              context.tr('pointsHelpFooter'),
-              style: TextStyle(height: 1.4, color: p.inkSoft),
             ),
           ),
         ],
@@ -215,10 +207,7 @@ class _BalanceCardState extends State<_BalanceCard>
     final radius = BorderRadius.circular(PaperRadii.card);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: p.coralDeep,
-        borderRadius: radius,
-      ),
+      decoration: BoxDecoration(color: p.coralDeep, borderRadius: radius),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -369,29 +358,6 @@ class _AdRewardCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              StampTicket(
-                rotate: -0.05,
-                child: Text(context.tr('adEarnFreeBadge')),
-              ),
-              const Spacer(),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: p.coralDeep.withValues(alpha: 0.12),
-                ),
-                child: Icon(
-                  Icons.play_circle_fill_rounded,
-                  color: p.coralDeep,
-                  size: 26,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
           Text(
             context.tr('adEarnTitle'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

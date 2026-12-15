@@ -15,6 +15,7 @@ enum VoiceModel { kokoro, supertonic }
 class VoicePackInfo {
   const VoicePackInfo({
     required this.model,
+    required this.displayName,
     required this.dirName,
     required this.url,
     required this.byteCount,
@@ -24,6 +25,9 @@ class VoicePackInfo {
   });
 
   final VoiceModel model;
+
+  /// The model's own name, shown as is in every language.
+  final String displayName;
   final String dirName;
   final String url;
   final int byteCount;
@@ -42,6 +46,7 @@ class VoicePackInfo {
   /// Kokoro v1.0 (Apache-2.0): natural English and Mandarin voices.
   static const kokoro = VoicePackInfo(
     model: VoiceModel.kokoro,
+    displayName: 'Kokoro',
     dirName: 'kokoro-int8-multi-lang-v1_0',
     url:
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'
@@ -62,6 +67,7 @@ class VoicePackInfo {
   /// straight from text, kanji included; no pronunciation front end needed.
   static const supertonic = VoicePackInfo(
     model: VoiceModel.supertonic,
+    displayName: 'Supertonic 3',
     dirName: 'sherpa-onnx-supertonic-3-tts-int8-2026-05-11',
     url:
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'
@@ -112,7 +118,18 @@ class VoicePack extends ChangeNotifier {
   Object? get error => _error;
 
   http.Client? _client;
-  bool _cancelled = false;
+
+  /// Bumped by every [install] and [cancel]: a run that is no longer the
+  /// current one stops quietly instead of reporting on behalf of a newer one
+  /// (cancel, then download again before the old request has wound down).
+  int _run = 0;
+
+  /// Bytes in hand during [VoicePackPhase.downloading], for "52 / 123MB".
+  int get receivedBytes => (_progress * info.byteCount).round();
+
+  /// One unpack at a time across every pack: each holds a whole archive's
+  /// worth of work, and two at once on a phone risks running out of memory.
+  static Future<void> _unpacking = Future.value();
 
   Future<Directory> _voicesDir() async =>
       Directory('${(await _root()).path}/voices');
@@ -146,12 +163,15 @@ class VoicePack extends ChangeNotifier {
     return true;
   }
 
+  Future<File> _archive() async =>
+      File('${(await _voicesDir()).path}/${info.dirName}.tar.bz2');
+
   Future<void> install() async {
     if (_phase == VoicePackPhase.downloading ||
         _phase == VoicePackPhase.extracting) {
       return;
     }
-    _cancelled = false;
+    final run = ++_run;
     _error = null;
     // Already unpacked (an earlier check ran before the files were done).
     if (await _complete(await modelDir())) {
@@ -161,32 +181,45 @@ class VoicePack extends ChangeNotifier {
     _set(VoicePackPhase.downloading, progress: 0);
     final voices = await _voicesDir();
     await voices.create(recursive: true);
-    final archive = File('${voices.path}/${info.dirName}.tar.bz2');
+    final archive = await _archive();
+    var keepPartial = false;
     try {
-      await _download(archive);
-      if (_cancelled) return;
+      await _download(archive, run);
+      if (run != _run) return;
       _set(VoicePackPhase.extracting, progress: 1);
       final out = voices.path;
       final target = await modelDir();
-      await Isolate.run(() async {
-        final partial = Directory(target);
-        if (await partial.exists()) await partial.delete(recursive: true);
-        await extractFileToDisk(archive.path, out, verify: true);
-      });
-      final complete = await _complete(target);
-      if (!complete) {
+      final turn = _unpacking;
+      final done = Completer<void>();
+      _unpacking = done.future;
+      try {
+        await turn;
+        await Isolate.run(() async {
+          final partial = Directory(target);
+          if (await partial.exists()) await partial.delete(recursive: true);
+          await extractFileToDisk(archive.path, out, verify: true);
+        });
+      } finally {
+        done.complete();
+      }
+      if (!await _complete(target)) {
         throw StateError('The voice pack is missing files after unpacking');
       }
-      _set(VoicePackPhase.ready);
+      if (run == _run) _set(VoicePackPhase.ready);
     } catch (e) {
-      if (_cancelled) return;
+      if (run != _run) return;
       debugPrint('Voice pack install failed: $e');
+      // A dropped connection keeps what came in, so "retry" carries on from
+      // there instead of starting the whole pack again.
+      keepPartial = e is _NetworkDrop;
       _error = e;
       _set(VoicePackPhase.error);
     } finally {
-      _client?.close();
-      _client = null;
-      if (await archive.exists()) {
+      if (run == _run) {
+        _client?.close();
+        _client = null;
+      }
+      if (!keepPartial && run == _run && await archive.exists()) {
         try {
           await archive.delete();
         } catch (_) {}
@@ -194,47 +227,90 @@ class VoicePack extends ChangeNotifier {
     }
   }
 
-  Future<void> _download(File into) async {
-    final client = _client = http.Client();
-    final response = await client.send(
-      http.Request('GET', Uri.parse(info.url)),
-    );
-    if (response.statusCode != 200) {
-      throw HttpException('Voice pack HTTP ${response.statusCode}');
+  /// Fetches the archive into [into], picking up after any bytes already
+  /// there, and retrying a dropped connection a few times on its own.
+  Future<void> _download(File into, int run) async {
+    const attempts = 5;
+    for (var attempt = 1; ; attempt++) {
+      try {
+        await _fetch(into, run);
+        break;
+      } on _NetworkDrop {
+        if (run != _run || attempt >= attempts) rethrow;
+        await Future<void>.delayed(Duration(seconds: 2 * attempt));
+        if (run != _run) throw const _Cancelled();
+      }
     }
-    final total = response.contentLength ?? info.byteCount;
-    final sink = into.openWrite();
-    final digestSink = _DigestSink();
-    final hasher = sha256.startChunkedConversion(digestSink);
-    var received = 0;
-    var lastShown = 0.0;
+    if (run != _run) throw const _Cancelled();
+    // Checked over the whole file, so a resumed download is checked too.
+    final digest = await sha256.bind(into.openRead()).first;
+    if (digest.toString() != info.sha256Hex) {
+      // Bad bytes: start over next time rather than resuming onto them.
+      await into.delete();
+      throw StateError('Voice pack checksum mismatch ($digest)');
+    }
+  }
+
+  Future<void> _fetch(File into, int run) async {
+    final have = await into.exists() ? await into.length() : 0;
+    if (have >= info.byteCount) return;
+    _client?.close();
+    final client = _client = http.Client();
+    final request = http.Request('GET', Uri.parse(info.url));
+    if (have > 0) request.headers['Range'] = 'bytes=$have-';
+    final http.StreamedResponse response;
+    try {
+      response = await client.send(request);
+    } catch (e) {
+      if (run != _run) throw const _Cancelled();
+      throw _NetworkDrop(e);
+    }
+    final resumed = response.statusCode == 206;
+    if (!resumed && response.statusCode != 200) {
+      throw _NetworkDrop(HttpException('HTTP ${response.statusCode}'));
+    }
+    final sink = into.openWrite(
+      mode: resumed ? FileMode.writeOnlyAppend : FileMode.writeOnly,
+    );
+    var received = resumed ? have : 0;
+    var lastShown = -1.0;
     try {
       await for (final chunk in response.stream) {
-        if (_cancelled) throw const _Cancelled();
+        if (run != _run) throw const _Cancelled();
         sink.add(chunk);
-        hasher.add(chunk);
         received += chunk.length;
-        final p = (received / total).clamp(0.0, 1.0);
+        final p = (received / info.byteCount).clamp(0.0, 1.0);
         if (p - lastShown >= 0.005) {
           lastShown = p;
           _set(VoicePackPhase.downloading, progress: p);
         }
       }
+    } on _Cancelled {
+      rethrow;
+    } catch (e) {
+      if (run != _run) throw const _Cancelled();
+      throw _NetworkDrop(e);
     } finally {
       await sink.close();
     }
-    hasher.close();
-    final hex = digestSink.value.toString();
-    if (hex != info.sha256Hex) {
-      throw StateError('Voice pack checksum mismatch ($hex)');
+    if (received < info.byteCount) {
+      throw _NetworkDrop(StateError('Connection closed early'));
     }
   }
 
   void cancel() {
     if (_phase != VoicePackPhase.downloading) return;
-    _cancelled = true;
+    _run++;
     _client?.close();
+    _client = null;
     _set(VoicePackPhase.notInstalled, progress: 0);
+    // Cancel means "not now": drop the partial file too.
+    unawaited(() async {
+      try {
+        final archive = await _archive();
+        if (await archive.exists()) await archive.delete();
+      } catch (_) {}
+    }());
   }
 
   Future<void> delete() async {
@@ -248,18 +324,17 @@ class VoicePack extends ChangeNotifier {
   }
 }
 
-class _Cancelled implements Exception {
-  const _Cancelled();
+/// The connection broke or the server refused: worth resuming.
+class _NetworkDrop implements Exception {
+  const _NetworkDrop(this.cause);
+  final Object cause;
+
+  @override
+  String toString() => 'Network drop: $cause';
 }
 
-class _DigestSink implements Sink<Digest> {
-  late Digest value;
-
-  @override
-  void add(Digest data) => value = data;
-
-  @override
-  void close() {}
+class _Cancelled implements Exception {
+  const _Cancelled();
 }
 
 /// Every voice pack, as one thing to listen to.

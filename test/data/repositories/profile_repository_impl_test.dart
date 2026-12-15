@@ -17,24 +17,28 @@ void main() {
   test('getProfile creates and persists defaults when absent', () async {
     final p = await repo.getProfile('local');
     expect(p, isNotNull);
-    expect(p!.appLanguage, 'en'); // the test device locale is en_US
+    expect(p!.appLanguage, kFollowDevice);
     expect(p.learningLanguage, 'ja');
     expect(p.displayName, isNull);
   });
 
-  test(
-    'a fresh profile follows the device, English when unsupported',
-    () async {
-      Future<String> fresh(String device) async {
-        final box = await Hive.openBox('profile_lang_$device');
-        final r = ProfileRepositoryImpl(box, deviceLanguageCode: () => device);
-        return (await r.getProfile('local'))!.appLanguage;
-      }
+  test('a fresh profile follows the phone', () async {
+    final box = await Hive.openBox('profile_lang_de');
+    final r = ProfileRepositoryImpl(box, deviceLanguageCode: () => 'de');
+    expect((await r.getProfile('local'))!.appLanguage, kFollowDevice);
+  });
 
-      expect(await fresh('ja'), 'ja');
-      expect(await fresh('ko'), 'ko');
-      expect(await fresh('de'), 'en');
-      expect(await fresh('fr'), 'en');
+  test(
+    'a saved language equal to the phone\'s reads as following it',
+    () async {
+      final box = await Hive.openBox('profile_lang_ja');
+      final r = ProfileRepositoryImpl(box, deviceLanguageCode: () => 'ja');
+      final p = (await r.getProfile('local'))!;
+      await r.updateProfile(p.copyWith(appLanguage: 'ja'));
+      expect((await r.getProfile('local'))!.appLanguage, kFollowDevice);
+      // One picked by hand that differs from the phone stays picked.
+      await r.updateProfile(p.copyWith(appLanguage: 'ko'));
+      expect((await r.getProfile('local'))!.appLanguage, 'ko');
     },
   );
 

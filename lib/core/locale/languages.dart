@@ -1,3 +1,14 @@
+import 'dart:ui' show PlatformDispatcher;
+
+/// Stored as the app language to mean "whatever the phone is set to", which
+/// is the default: the app follows the phone, English when the phone's
+/// language is not one of ours.
+const String kFollowDevice = 'system';
+
+/// The phone's language as one of ours (English when unsupported).
+String deviceLanguage() =>
+    normalizeLang(PlatformDispatcher.instance.locale.languageCode);
+
 /// Canonical UI + friend language codes. `zh` = Simplified (简体).
 const Set<String> kSupportedLanguages = {'ko', 'ja', 'en', 'zh'};
 

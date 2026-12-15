@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/learning/speaker.dart';
 import '../../../core/locale/languages.dart';
 import '../../../core/ui/app_settings_tile.dart';
 import '../../../core/ui/app_tokens.dart';
@@ -13,7 +14,8 @@ import '../../settings/appearance_settings_screen.dart';
 import '../../settings/language_settings_screen.dart';
 import '../../settings/legal_web_view_screen.dart';
 import '../../settings/profile_edit_screen.dart';
-import '../../points/points_summary_card.dart';
+import '../../points/points_balance_notifier.dart';
+import '../../points/points_usage_screen.dart';
 import '../../on_device/on_device_model_setup_screen.dart';
 import '../../../data/on_device/on_device_model_manager.dart';
 import '../../../domain/on_device/on_device_model_snapshot.dart';
@@ -27,9 +29,10 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rows show the current value, so the setting is readable without
     // opening it.
-    final appLanguage = languageEndonym(
-      context.watch<LocaleNotifier>().languageCode,
-    );
+    final locale = context.watch<LocaleNotifier>();
+    final appLanguage = locale.followsDevice
+        ? '${context.tr('languageFollowDevice')} · ${languageEndonym(locale.languageCode)}'
+        : languageEndonym(locale.languageCode);
     final appearance = switch (context.watch<ThemeNotifier>().mode) {
       ThemeMode.dark => context.tr('appearanceDark'),
       ThemeMode.system => context.tr('appearanceSystem'),
@@ -47,12 +50,25 @@ class SettingsTab extends StatelessWidget {
         ),
         children: [
           PaperSectionLabel(context.tr('settingsProfileSection')),
-          // Balance + earn action inline, so points don't need a sub-screen.
-          const PointsSummaryCard(),
-          const SizedBox(height: 12),
           AppSettingsPanel(
             dividerIndent: 16,
             children: [
+              // One row like every other setting; earning lives on the
+              // points screen only, not in a second copy here.
+              Consumer<PointsBalanceNotifier>(
+                builder: (context, points, _) => AppSettingsNavTile(
+                  title: context.tr('settingsPointsBalance'),
+                  subtitle: points.balance == null
+                      ? null
+                      : '${points.balance} P',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PointsUsageScreen(),
+                    ),
+                  ),
+                ),
+              ),
               AppSettingsNavTile(
                 title: context.tr('settingsEditProfile'),
                 subtitle: context.tr('settingsEditProfileSubtitle'),
@@ -224,5 +240,5 @@ String _voiceStatus(VoicePacks voices) {
   if (ready.length == packs.length) return 'voiceStatusAll';
   if (ready.contains(VoiceModel.kokoro)) return 'voiceStatusKokoro';
   if (ready.contains(VoiceModel.supertonic)) return 'voiceStatusSupertonic';
-  return 'voiceStatusPhone';
+  return phoneVoiceKey('voiceStatusPhone');
 }

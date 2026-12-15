@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import '../../../core/learning/speaker.dart';
 import '../../../core/locale/languages.dart';
 import '../../../core/widgets/on_app_resumed_mixin.dart';
-import '../../../data/chat_background/chat_background_store.dart';
 import '../../../domain/entities/character.dart';
 import '../../../domain/entities/character_record.dart';
 import '../../../domain/entities/chat_room_summary.dart';
@@ -425,14 +424,10 @@ class CharactersTabState extends State<CharactersTab>
     if (!confirm || !mounted) return;
     try {
       final chats = context.read<ChatRepository>();
-      final backgrounds = context.read<ChatBackgroundStore>();
       await context.read<CharacterRecordRepository>().deleteCharacter(r.id);
       // The conversation is keyed by the same id; leaving it behind would keep
       // an un-openable conversation around.
       await chats.deleteRoom(r.id);
-      // And the room's background, whose entry would keep the picked photo
-      // alive on disk.
-      await backgrounds.remove(r.id);
       // And the voice picked for them.
       await Speaker.instance.friendVoices?.remove(r.id);
       if (!mounted) return;
