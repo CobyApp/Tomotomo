@@ -4,7 +4,9 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../../data/voice/friend_voice.dart';
 import '../../data/voice/voice_engine.dart';
+import '../../data/voice/voice_mix.dart';
 import '../../data/voice/voice_pack.dart';
 import '../locale/languages.dart';
 import 'system_voices.dart';
@@ -24,14 +26,21 @@ class Speaker {
   /// Set at startup; empty in tests and before the app is ready.
   List<VoicePack> voicePacks = const [];
 
+  /// Each friend's chosen voice. Set at startup; null in tests.
+  FriendVoiceStore? friendVoices;
+
   FlutterTts? _tts;
   String? _voiceKey;
   final Map<VoiceModel, VoiceEngine> _engines = {};
+
+  /// Blend key → speaker id in each model's custom voice file, once written.
+  final Map<VoiceModel, Map<String, int>> _blendIds = {};
+  final Map<VoiceModel, Future<void>> _writing = {};
   AudioPlayer? _player;
   int _turn = 0;
 
-  /// Friends whose voice is a man's. Custom friends default to a woman's
-  /// until the app lets the user choose.
+  /// Friends whose default voice is a man's. Custom friends default to a
+  /// woman's until the user picks a voice.
   static const _maleFriends = {'junho', 'jack', 'wangwei'};
 
   static bool isMale(String? friendId) => _maleFriends.contains(friendId);
@@ -101,41 +110,111 @@ class Speaker {
     final pack = voicePacks.where((p) => p.info.model == model).firstOrNull;
     if (pack == null || !pack.isReady) return null;
     final dir = await pack.modelDir();
+    final voices = (_blendIds[model]?.isNotEmpty ?? false)
+        ? VoiceMix.customFile(model, dir)
+        : null;
     final existing = _engines[model];
-    if (existing != null && existing.modelDir == dir) return existing;
+    if (existing != null &&
+        existing.modelDir == dir &&
+        existing.voicesFile == voices) {
+      return existing;
+    }
     existing?.dispose();
-    return _engines[model] = VoiceEngine(model, dir);
+    return _engines[model] = VoiceEngine(model, dir, voicesFile: voices);
   }
 
   /// Drops a loaded voice model, e.g. after its pack is deleted.
   void resetVoicePack(VoiceModel model) {
     _engines.remove(model)?.dispose();
+    _blendIds.remove(model);
   }
 
-  /// Speaks [text] in [language] (`ko|ja|en|zh`) in the voice of [friendId].
-  /// Failures are logged and swallowed: a missing voice should never break
-  /// the screen.
+  /// The voice [friendId] speaks [language] with: the saved one when it fits
+  /// the language, else the default.
+  FriendVoice voiceFor(String? friendId, String language) {
+    final saved = friendId == null ? null : friendVoices?.get(friendId);
+    if (saved != null && saved.fitsLanguage(language)) return saved;
+    return FriendVoice(
+      main: VoiceCatalog.defaultFor(language, male: isMale(friendId)),
+    );
+  }
+
+  /// The speaker id of [voice] in [model]'s loaded file, writing the blended
+  /// voice file first when the blend is not in it yet.
+  Future<int> _speakerId(
+    VoiceModel model,
+    VoicePack pack,
+    FriendVoice voice,
+  ) async {
+    final blend = VoiceBlend.of(voice);
+    if (blend == null) return VoiceCatalog.sid(voice.main);
+    var id = _blendIds[model]?[blend.key];
+    if (id != null) return id;
+    await (_writing[model] ??= () async {
+      try {
+        // Every blend a friend uses in this model, so switching friends does
+        // not rewrite the file each time.
+        final keys = <String>{};
+        final blends = <VoiceBlend>[
+          for (final v in [voice, ...?friendVoices?.all()])
+            if (VoiceBlend.of(v) case final b?)
+              if (VoiceCatalog.modelFor(_languageOf(v.main)) == model &&
+                  keys.add(b.key))
+                b,
+        ];
+        _blendIds[model] = await VoiceMix.write(
+          model,
+          await pack.modelDir(),
+          blends,
+        );
+        // Same path, new contents: load it again.
+        _engines.remove(model)?.dispose();
+      } finally {
+        _writing.remove(model);
+      }
+    }());
+    id = _blendIds[model]?[blend.key];
+    // No room left for it (Kokoro): the main voice alone.
+    return id ?? VoiceCatalog.sid(voice.main);
+  }
+
+  static String _languageOf(String voiceId) =>
+      VoiceCatalog.supertonic.contains(voiceId)
+      ? 'ja'
+      : voiceId.startsWith('z')
+      ? 'zh'
+      : 'en';
+
+  /// Speaks [text] in [language] (`ko|ja|en|zh`) in the voice of [friendId],
+  /// or in [voice] when given (a preview of an unsaved choice). Failures are
+  /// logged and swallowed: a missing voice should never break the screen.
   Future<void> speak(
     String text,
     String language, {
     bool slow = false,
     String? friendId,
+    FriendVoice? voice,
   }) async {
     final line = text.trim();
     if (line.isEmpty) return;
     await stop();
     final turn = _turn;
-    final male = isMale(friendId);
     final lang = normalizeLang(language);
+    final chosen = voice ?? voiceFor(friendId, lang);
+    final male = VoiceCatalog.isMale(chosen.main);
     final model = packFor(lang).model;
     try {
-      final engine = await _packEngine(model);
-      if (engine != null) {
+      final pack = voicePacks.where((p) => p.info.model == model).firstOrNull;
+      final speaker = pack != null && pack.isReady
+          ? await _speakerId(model, pack, chosen)
+          : null;
+      final engine = speaker == null ? null : await _packEngine(model);
+      if (engine != null && speaker != null) {
         final path = await engine.synthesize(
           line,
           language: lang,
-          speaker: VoiceSpeakers.forLanguage(model, lang, male: male),
-          speed: slow ? 0.75 : 1.0,
+          speaker: speaker,
+          speed: chosen.speed * (slow ? 0.75 : 1.0),
         );
         // Another line was asked for while this one was being made.
         if (turn != _turn) return;
