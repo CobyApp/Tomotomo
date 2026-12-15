@@ -6,6 +6,7 @@ import '../../domain/entities/character_record.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/x_profile/x_profile_reader.dart';
 import '../on_device/on_device_ai_runtime.dart';
+import '../voice/voice_traits.dart';
 import 'profile_text_compactor.dart';
 import '../../core/locale/languages.dart';
 
@@ -18,6 +19,7 @@ class CelebrityPersonaSuggestion {
     required this.language,
     this.level = 'intermediate',
     this.avatarUrl,
+    this.voice,
   });
 
   /// Primary display name for [language] mode (JA tutor → Japanese line; KO tutor → Korean).
@@ -37,6 +39,10 @@ class CelebrityPersonaSuggestion {
 
   /// HTTPS avatar URL when safely extracted (e.g. pbs.twimg.com).
   final String? avatarUrl;
+
+  /// The voice impression of the profile, to pick the friend's voice; null
+  /// when the profile gave no basis for one.
+  final VoiceTraits? voice;
 }
 
 /// Detects the dominant language of profile [text] by script. Returns [fallback]
@@ -222,10 +228,11 @@ FIELD RULES
 - "tagline" is a natural $outputLanguage UI subtitle of about 20 characters, not a sentence copied from the source.
 - "speech_style" is a compact $outputLanguage instruction for future replies: formality, sentence endings, self-reference, pacing, emoji frequency, dialect, and how the persona asks questions. Describe only signals supported by the source.
 - "profile_image_url" is a literal https://pbs.twimg.com/profile_images/... URL found in the source, or null. Never invent or alter a URL.
+- "voice" describes the voice that would suit this persona, from its public image and tone: "gender" is "female" or "male" (from how the person presents publicly; null if unclear), "pitch" is "low", "mid" or "high", "mood" is "calm", "bright", "gentle" or "strong", and "pace" is "slow", "normal" or "fast". This picks a synthetic voice; it never imitates the real person's voice.
 
 OUTPUT
 Return exactly one valid JSON object with no markdown or extra keys:
-{"name":"","language":"$normalizedLanguage","bio":"","tagline":"","speech_style":"","profile_image_url":null}
+{"name":"","language":"$normalizedLanguage","bio":"","tagline":"","speech_style":"","profile_image_url":null,"voice":{"gender":null,"pitch":"mid","mood":"bright","pace":"normal"}}
 ''';
 
     final hint = sourceHint != null ? 'Source URL: $sourceHint\n' : '';
@@ -296,6 +303,7 @@ Return exactly one valid JSON object with no markdown or extra keys:
       speechStyle: combinedStyle,
       language: lang,
       avatarUrl: avatar,
+      voice: VoiceTraits.fromJson(map['voice']),
     );
   }
 
