@@ -4,30 +4,29 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
-import '../../data/voice/kokoro_engine.dart';
-import '../../data/voice/kokoro_voice_pack.dart';
+import '../../data/voice/voice_engine.dart';
+import '../../data/voice/voice_pack.dart';
 import '../locale/languages.dart';
 import 'system_voices.dart';
 
 /// Reads friend-language text aloud, offline. One shared instance: starting a
 /// new line stops the previous one.
 ///
-/// English and Mandarin use Kokoro once its voice pack is downloaded (much
-/// more natural than the phone's voices). Japanese and Korean have no such
-/// open model, so they use the best voice the phone has: Premium, then
-/// Enhanced, then the basic one. Kokoro failing falls back to the phone too.
+/// Each language uses its downloaded voice pack when there is one (much more
+/// natural than the phone's voices): Kokoro for English and Mandarin,
+/// Supertonic for Japanese and Korean. Without one, or if it fails, the best
+/// voice the phone has: Premium, then Enhanced, then the basic one.
 class Speaker {
   Speaker._();
 
   static final Speaker instance = Speaker._();
 
-  /// Set at startup; null in tests and before the app is ready.
-  KokoroVoicePack? voicePack;
+  /// Set at startup; empty in tests and before the app is ready.
+  List<VoicePack> voicePacks = const [];
 
   FlutterTts? _tts;
   String? _voiceKey;
-  KokoroEngine? _kokoro;
-  String? _kokoroDir;
+  final Map<VoiceModel, VoiceEngine> _engines = {};
   AudioPlayer? _player;
   int _turn = 0;
 
@@ -51,9 +50,13 @@ class Speaker {
     _ => 'ja-JP',
   };
 
-  static bool usesKokoro(String language) {
+  /// The voice pack that speaks [language], downloaded or not.
+  static VoicePackInfo packFor(String language) {
     final lang = normalizeLang(language);
-    return lang == 'en' || lang == 'zh';
+    return VoicePackInfo.all.firstWhere(
+      (p) => p.languages.contains(lang),
+      orElse: () => VoicePackInfo.kokoro,
+    );
   }
 
   Future<FlutterTts> _engine() async {
@@ -94,21 +97,19 @@ class Speaker {
     return _player = player;
   }
 
-  Future<KokoroEngine?> _kokoroEngine() async {
-    final pack = voicePack;
+  Future<VoiceEngine?> _packEngine(VoiceModel model) async {
+    final pack = voicePacks.where((p) => p.info.model == model).firstOrNull;
     if (pack == null || !pack.isReady) return null;
     final dir = await pack.modelDir();
-    if (_kokoro != null && _kokoroDir == dir) return _kokoro;
-    _kokoro?.dispose();
-    _kokoroDir = dir;
-    return _kokoro = KokoroEngine(dir);
+    final existing = _engines[model];
+    if (existing != null && existing.modelDir == dir) return existing;
+    existing?.dispose();
+    return _engines[model] = VoiceEngine(model, dir);
   }
 
-  /// Drops the loaded voice model, e.g. after the pack is deleted.
-  void resetVoicePack() {
-    _kokoro?.dispose();
-    _kokoro = null;
-    _kokoroDir = null;
+  /// Drops a loaded voice model, e.g. after its pack is deleted.
+  void resetVoicePack(VoiceModel model) {
+    _engines.remove(model)?.dispose();
   }
 
   /// Speaks [text] in [language] (`ko|ja|en|zh`) in the voice of [friendId].
@@ -125,27 +126,25 @@ class Speaker {
     await stop();
     final turn = _turn;
     final male = isMale(friendId);
-    if (usesKokoro(language)) {
-      try {
-        final kokoro = await _kokoroEngine();
-        if (kokoro != null) {
-          final path = await kokoro.synthesize(
-            line,
-            speaker: KokoroSpeakers.forLanguage(
-              normalizeLang(language),
-              male: male,
-            ),
-            speed: slow ? 0.75 : 1.0,
-          );
-          // Another line was asked for while this one was being made.
-          if (turn != _turn) return;
-          final player = await _audio();
-          await player.play(DeviceFileSource(path));
-          return;
-        }
-      } catch (e) {
-        debugPrint('Kokoro voice failed, using the phone voice: $e');
+    final lang = normalizeLang(language);
+    final model = packFor(lang).model;
+    try {
+      final engine = await _packEngine(model);
+      if (engine != null) {
+        final path = await engine.synthesize(
+          line,
+          language: lang,
+          speaker: VoiceSpeakers.forLanguage(model, lang, male: male),
+          speed: slow ? 0.75 : 1.0,
+        );
+        // Another line was asked for while this one was being made.
+        if (turn != _turn) return;
+        final player = await _audio();
+        await player.play(DeviceFileSource(path));
+        return;
       }
+    } catch (e) {
+      debugPrint('Voice pack failed, using the phone voice: $e');
     }
     if (turn != _turn) return;
     await _speakWithPhone(line, language, slow: slow, male: male);

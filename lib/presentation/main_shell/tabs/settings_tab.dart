@@ -17,7 +17,7 @@ import '../../points/points_summary_card.dart';
 import '../../on_device/on_device_model_setup_screen.dart';
 import '../../../data/on_device/on_device_model_manager.dart';
 import '../../../domain/on_device/on_device_model_snapshot.dart';
-import '../../../data/voice/kokoro_voice_pack.dart';
+import '../../../data/voice/voice_pack.dart';
 import '../../settings/voice_settings_screen.dart';
 
 class SettingsTab extends StatelessWidget {
@@ -112,15 +112,10 @@ class SettingsTab extends StatelessWidget {
                   },
                 ),
               ),
-              Consumer<KokoroVoicePack>(
-                builder: (context, pack, _) => AppSettingsNavTile(
+              Consumer<VoicePacks>(
+                builder: (context, voices, _) => AppSettingsNavTile(
                   title: context.tr('voiceTitle'),
-                  subtitle: context.tr(switch (pack.phase) {
-                    VoicePackPhase.ready => 'voiceStatusKokoro',
-                    VoicePackPhase.downloading ||
-                    VoicePackPhase.extracting => 'voiceStatusDownloading',
-                    _ => 'voiceStatusPhone',
-                  }),
+                  subtitle: context.tr(_voiceStatus(voices)),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
@@ -213,4 +208,21 @@ String _engineStatus(BuildContext context, OnDeviceModelManager manager) {
     OnDeviceModelPhase.notInstalled => context.tr('engineStatusMissing'),
     _ => context.tr('onDeviceModelSettingsSubtitle'),
   };
+}
+
+/// Which voices friends speak in, for the Voices row.
+String _voiceStatus(VoicePacks voices) {
+  final packs = voices.packs;
+  if (packs.any(
+    (p) =>
+        p.phase == VoicePackPhase.downloading ||
+        p.phase == VoicePackPhase.extracting,
+  )) {
+    return 'voiceStatusDownloading';
+  }
+  final ready = packs.where((p) => p.isReady).map((p) => p.info.model).toSet();
+  if (ready.length == packs.length) return 'voiceStatusAll';
+  if (ready.contains(VoiceModel.kokoro)) return 'voiceStatusKokoro';
+  if (ready.contains(VoiceModel.supertonic)) return 'voiceStatusSupertonic';
+  return 'voiceStatusPhone';
 }
