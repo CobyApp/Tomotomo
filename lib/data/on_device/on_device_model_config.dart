@@ -1,17 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'apple_intelligence.dart';
+import 'device_memory.dart';
 
 /// Which chat template a model speaks. The runtime maps it to flutter_gemma's
 /// ModelType; on iOS the prompt is formatted by hand from it.
-enum OnDeviceModelFamily {
-  gemma4,
-  qwen,
-  qwen3,
-
-  /// Apple Intelligence: built into iOS, run by the system, not LiteRT-LM.
-  apple,
-}
+enum OnDeviceModelFamily { gemma4, qwen, qwen3 }
 
 /// One downloadable chat model, all run by the same LiteRT-LM engine.
 class OnDeviceModelOption {
@@ -41,26 +34,12 @@ class OnDeviceModelOption {
   final String sha256;
   final String downloadUri;
 
-  /// False for Apple Intelligence, which iOS provides.
-  bool get needsDownload => byteCount > 0;
-
   /// "2.6" — decimal GB, one place, for "about {size}GB" strings.
   String get sizeGb => (byteCount / 1000000000).toStringAsFixed(1);
 }
 
-/// Built into iOS 26 on iPhones that support Apple Intelligence. Listed only
-/// there, first, and the default there: chats work without a download.
-const kAppleIntelligenceModel = OnDeviceModelOption(
-  id: 'apple-intelligence',
-  name: 'Apple Intelligence',
-  descriptionKey: 'modelOptAppleDesc',
-  version: 'apple-foundation-model',
-  fileName: '',
-  byteCount: 0,
-  sha256: '',
-  downloadUri: '',
-  family: OnDeviceModelFamily.apple,
-);
+/// The id Apple Intelligence was saved under while the app offered it.
+const kRemovedAppleModelId = 'apple-intelligence';
 
 /// Shown lightest first. The default is not the first: see [kDefaultModelId].
 const kOnDeviceModels = <OnDeviceModelOption>[
@@ -155,17 +134,10 @@ abstract final class OnDeviceModelConfig {
   static Uri get downloadUri => Uri.parse(_current.downloadUri);
   static String get sizeGb => _current.sizeGb;
 
-  /// What the list offers on this device: Apple Intelligence first where the
-  /// iPhone supports it, then the downloadable models.
-  static List<OnDeviceModelOption> get options => [
-    if (AppleIntelligence.isSupported) kAppleIntelligenceModel,
-    ...kOnDeviceModels,
-  ];
+  /// What the list offers.
+  static List<OnDeviceModelOption> get options => kOnDeviceModels;
 
   static OnDeviceModelOption byId(String? id) {
-    if (id == kAppleIntelligenceModel.id && AppleIntelligence.isSupported) {
-      return kAppleIntelligenceModel;
-    }
     return kOnDeviceModels.firstWhere(
       (m) => m.id == id,
       orElse: () => kOnDeviceModels.firstWhere((m) => m.id == kDefaultModelId),
@@ -179,11 +151,9 @@ abstract final class OnDeviceModelConfig {
   /// Physical RAM, read once at [load]; null where unknown (tests, desktop).
   static int? memoryBytes;
 
-  /// The model that suits this phone: Apple Intelligence where it runs,
-  /// which needs no download; else the largest that fits in its memory.
+  /// The model that suits this phone: the largest that fits in its memory.
   /// Shown with a "recommended" badge and picked when nothing is chosen.
   static OnDeviceModelOption get recommended {
-    if (AppleIntelligence.isAvailable) return kAppleIntelligenceModel;
     final gb = (memoryBytes ?? 0) / (1 << 30);
     // E4B wants room beside the app and iOS; phones under ~10 GB slow down.
     if (gb >= 10.5) return byId('gemma-4-e4b');
@@ -206,17 +176,18 @@ abstract final class OnDeviceModelConfig {
     );
   }
 
-  /// Restores the saved choice. With nothing saved, [recommended], so a
-  /// phone with Apple Intelligence chats at once without a download.
+  /// Restores the saved choice. With nothing saved, [recommended].
   static Future<void> load() async {
-    await AppleIntelligence.refreshStatus();
-    memoryBytes ??= await AppleIntelligence.physicalMemory();
+    memoryBytes ??= await DeviceMemory.physicalBytes();
     try {
       final prefs = await SharedPreferences.getInstance();
       var saved = prefs.getString(_prefKey);
       // A model taken off the list counts as no choice: the phone gets the
-      // recommended one (Apple Intelligence where it runs) instead.
-      if (kRetiredModels.any((m) => m.id == saved)) saved = null;
+      // recommended one instead. Apple Intelligence was one, until removed.
+      if (saved == kRemovedAppleModelId ||
+          kRetiredModels.any((m) => m.id == saved)) {
+        saved = null;
+      }
       hasSavedChoice = saved != null;
       _current = saved == null ? recommended : byId(saved);
     } catch (_) {}

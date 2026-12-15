@@ -1,4 +1,4 @@
-import '../../data/on_device/on_device_runtime_router.dart';
+import '../../data/on_device/flutter_gemma_ai_runtime.dart';
 import 'package:hive_ce/hive.dart';
 
 import '../ads/rewarded_ad_service.dart';
@@ -34,7 +34,7 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   pointsRepository = pts;
   localPointsRepository = pts;
   rewardedAdService = RewardedAdService();
-  onDeviceAiRuntime = aiRuntime ?? OnDeviceRuntimeRouter();
+  onDeviceAiRuntime = aiRuntime ?? FlutterGemmaAiRuntime();
   onDeviceModelManager = OnDeviceModelManager(onDeviceAiRuntime);
   voicePack = KokoroVoicePack();
   Speaker.instance.voicePack = voicePack;
