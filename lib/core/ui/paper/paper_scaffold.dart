@@ -46,9 +46,7 @@ class PaperScaffold extends StatelessWidget {
     final p = context.paper;
     final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
 
-    final mergedActions = <Widget>[
-      ...?actions,
-    ];
+    final mergedActions = <Widget>[...?actions];
 
     final titleWidget = useWordmark
         ? PaperWordmark(title, fontSize: hasSubtitle ? 22 : 24)
@@ -87,18 +85,26 @@ class PaperScaffold extends StatelessWidget {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: hasSubtitle ? 68 : 56,
-        titleSpacing: AppSpacing.pageH,
+        // Next to a back button the title sits close, as in the platform's own
+        // bars; a root screen's title lines up with the page content.
+        titleSpacing: ModalRoute.of(context)?.canPop ?? false
+            ? 4
+            : AppSpacing.pageH,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
         backgroundColor: Colors.transparent,
         foregroundColor: p.ink,
         title: titleColumn,
         centerTitle: false,
-        actions: mergedActions.isEmpty ? null : [...mergedActions, const SizedBox(width: 8)],
+        actions: mergedActions.isEmpty
+            ? null
+            : [...mergedActions, const SizedBox(width: 8)],
         bottom: bottom,
       ),
       floatingActionButton: floatingActionButton,
-      body: transparentBackground ? body : ColoredBox(color: p.paperBg, child: body),
+      body: transparentBackground
+          ? body
+          : ColoredBox(color: p.paperBg, child: body),
     );
     if (!showBackground) return scaffold;
     return PaperBackground(child: scaffold);

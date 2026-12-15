@@ -116,9 +116,9 @@ Future<void> _primeAppLanguage() async {
   try {
     final profile = await profileRepository.getProfile('local');
     final code = profile?.appLanguage;
-    if (code != null && kSupportedLanguages.contains(code)) {
-      appLanguageCode = code;
-    }
+    appLanguageCode = code != null && kSupportedLanguages.contains(code)
+        ? code
+        : deviceLanguage();
   } catch (_) {
     // Keep the default; a mislocalized notification must not block startup.
   }

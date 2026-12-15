@@ -11,6 +11,11 @@ import '../../data/voice/voice_pack.dart';
 import '../locale/languages.dart';
 import 'system_voices.dart';
 
+/// The string key for the phone's own voices: Android wording and settings
+/// path on Android, iPhone's elsewhere.
+String phoneVoiceKey(String key) =>
+    defaultTargetPlatform == TargetPlatform.android ? '${key}_android' : key;
+
 /// Reads friend-language text aloud, offline. One shared instance: starting a
 /// new line stops the previous one.
 ///

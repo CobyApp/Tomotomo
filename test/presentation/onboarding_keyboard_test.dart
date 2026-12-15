@@ -10,16 +10,18 @@ import 'package:provider/provider.dart';
 
 final class _StubProfiles implements ProfileRepository {
   @override
-  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+  dynamic noSuchMethod(Invocation i) =>
+      throw UnsupportedError('${i.memberName}');
 }
 
 final class _StubRuntime implements OnDeviceAiRuntime {
   @override
-  dynamic noSuchMethod(Invocation i) => throw UnsupportedError('${i.memberName}');
+  dynamic noSuchMethod(Invocation i) =>
+      throw UnsupportedError('${i.memberName}');
 }
 
 /// The name step's keyboard used to stay up after paging on, covering the
-/// language cards. LocaleNotifier defaults to Korean, so Korean strings are
+/// next step. LocaleNotifier defaults to Korean, so Korean strings are
 /// used to find things.
 void main() {
   Widget host() {
@@ -34,7 +36,10 @@ void main() {
         ),
         ChangeNotifierProvider<OnDeviceModelManager>.value(value: models),
       ],
-      child: MaterialApp(theme: PaperTheme.light, home: const OnboardingScreen()),
+      child: MaterialApp(
+        theme: PaperTheme.light,
+        home: const OnboardingScreen(),
+      ),
     );
   }
 
@@ -56,7 +61,7 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('Next closes the keyboard before the language page', (
+  testWidgets('Next closes the keyboard before the friend page', (
     tester,
   ) async {
     await goToNameStep(tester);
@@ -64,7 +69,7 @@ void main() {
     await tester.tap(find.text('다음'));
     await settle(tester);
 
-    expect(find.text('어떤 언어를 배울까요?'), findsOneWidget);
+    expect(find.text('첫 친구를 소개할게요'), findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
@@ -76,7 +81,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await settle(tester);
 
-    expect(find.text('어떤 언어를 배울까요?'), findsOneWidget);
+    expect(find.text('첫 친구를 소개할게요'), findsOneWidget);
   });
 
   testWidgets('the name step cannot be skipped, by button or by swipe', (
@@ -93,7 +98,7 @@ void main() {
     await settle(tester);
 
     expect(find.text('뭐라고 불러 드릴까요?'), findsOneWidget);
-    expect(find.text('어떤 언어를 배울까요?'), findsNothing);
+    expect(find.text('첫 친구를 소개할게요'), findsNothing);
   });
 
   testWidgets('back returns to the previous step', (tester) async {
@@ -112,17 +117,27 @@ void main() {
   testWidgets('the first friend\'s tagline is in the friend\'s language', (
     tester,
   ) async {
-    // A Korean UI learning Japanese: the prefilled tagline used to follow the
-    // UI language, so it froze in whatever language the device had.
+    // The friend's language is picked on the friend step itself; the
+    // example friend's line follows it.
     await goToNameStep(tester);
     await tester.tap(find.text('다음'));
     await settle(tester);
-    await tester.tap(find.text('日本語'));
-    await settle(tester);
-    await tester.tap(find.text('다음'));
-    await settle(tester);
-
     expect(find.text('日本語でおしゃべりしながら一緒に学ぼう！'), findsOneWidget);
+
+    // The language chips sit below the friend card.
+    await tester.scrollUntilVisible(
+      find.text('한국어'),
+      200,
+      scrollable: find
+          .ancestor(
+            of: find.text('첫 친구를 소개할게요'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('한국어'));
+    await settle(tester);
+    expect(find.text('실무 한국어, 차분히 도와줄게요'), findsOneWidget);
     expect(find.text('대화 시작하기'), findsOneWidget);
   });
 

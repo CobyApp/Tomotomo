@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../data/on_device/flutter_gemma_ai_runtime.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -20,7 +22,6 @@ import '../../data/repositories/character_record_repository_impl.dart';
 import '../../data/repositories/theme_repository_impl.dart';
 import '../../data/repositories/saved_expression_repository_impl.dart';
 import '../../data/rag/local_rag_retriever.dart';
-import '../../data/chat_background/chat_background_store.dart';
 import '../../presentation/points/points_balance_notifier.dart';
 import '../../data/celebrity_persona/celebrity_persona_suggester.dart';
 import '../../data/voice/friend_voice.dart';
@@ -60,7 +61,16 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   );
   themeRepository = ThemeRepositoryImpl(Hive.box(HiveBoxes.settings));
   celebrityPersonaSuggester = CelebrityPersonaSuggester(onDeviceAiRuntime);
-  chatBackgroundStore = ChatBackgroundStore(Hive.box(HiveBoxes.settings));
+  // Chat backgrounds were removed: drop the saved choices, so the startup
+  // photo sweep reclaims the pictures they pointed at.
+  final settingsBox = Hive.box(HiveBoxes.settings);
+  final oldBackgrounds = settingsBox.keys
+      .where((k) => k is String && k.startsWith('chat_bg/'))
+      .toList();
+  // Hive drops the keys from memory at once, before the sweep reads the box.
+  if (oldBackgrounds.isNotEmpty) {
+    unawaited(settingsBox.deleteAll(oldBackgrounds));
+  }
   friendVoiceStore = FriendVoiceStore(Hive.box(HiveBoxes.settings));
   Speaker.instance.friendVoices = friendVoiceStore;
 }
@@ -92,4 +102,3 @@ late ThemeRepository themeRepository;
 late SavedExpressionRepository savedExpressionRepository;
 late LocalRagRetriever localRagRetriever;
 late CelebrityPersonaSuggester celebrityPersonaSuggester;
-late ChatBackgroundStore chatBackgroundStore;

@@ -19,6 +19,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   String _deviceLanguage() => normalizeLang(_deviceLanguageCode());
 
+  /// The saved app language, or [kFollowDevice]. Installs from before the
+  /// app followed the phone saved the phone's language outright; that reads
+  /// as following the phone, so changing the phone's language now carries
+  /// over. A different language picked by hand stays picked.
+  String _storedAppLanguage() {
+    final v = _store.getValue(_kAppLanguage) as String?;
+    if (v == null || v == kFollowDevice || v == _deviceLanguage()) {
+      return kFollowDevice;
+    }
+    return kSupportedLanguages.contains(v) ? v : kFollowDevice;
+  }
+
   static const _kAppLanguage = 'profile_app_language';
   static const _kLearningLanguage = 'profile_learning_language';
   static const _kDisplayName = 'profile_display_name';
@@ -36,9 +48,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
       final now = DateTime.now();
       final profile = Profile(
         id: userId,
-        // Follows the device; an unsupported one reads English. This used to
-        // be Korean, which a fresh install on a German phone showed first.
-        appLanguage: _deviceLanguage(),
+        // Follows the phone, now and when it changes; an unsupported language
+        // reads English.
+        appLanguage: kFollowDevice,
         learningLanguage: 'ja',
         createdAt: now,
         updatedAt: now,
@@ -51,8 +63,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
       id: userId,
       displayName: _store.getValue(_kDisplayName) as String?,
       avatarUrl: _store.getValue(_kAvatarUrl) as String?,
-      appLanguage:
-          (_store.getValue(_kAppLanguage) as String?) ?? _deviceLanguage(),
+      appLanguage: _storedAppLanguage(),
       learningLanguage:
           (_store.getValue(_kLearningLanguage) as String?) ?? 'ja',
       createdAt: createdAt,
