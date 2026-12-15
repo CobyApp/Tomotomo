@@ -7,41 +7,18 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'voice_pack.dart';
 
-/// Which voice in a pack speaks for a friend.
-abstract final class VoiceSpeakers {
-  // Kokoro v1.0 (sherpa-onnx kokoro-multi-lang-v1_0).
-  static const enFemale = 3; // af_heart
-  static const enMale = 16; // am_michael
-  static const zhFemale = 47; // zf_xiaoxiao
-  static const zhMale = 50; // zm_yunxi
-
-  // Supertonic 3: voice.bin holds the styles in file-name order, F1..F5
-  // then M1..M5.
-  static const supertonicFemale = 0; // F1
-  static const supertonicMale = 5; // M1
-
-  static int forLanguage(
-    VoiceModel model,
-    String language, {
-    required bool male,
-  }) => switch (model) {
-    VoiceModel.supertonic => male ? supertonicMale : supertonicFemale,
-    VoiceModel.kokoro =>
-      language == 'zh'
-          ? (male ? zhMale : zhFemale)
-          : (male ? enMale : enFemale),
-  };
-}
-
 /// Speaks with one voice pack in a worker isolate that keeps the model
 /// loaded, so the UI never stalls on loading or synthesis. The first line
 /// after launch pays for loading the model (a second or two); later lines
 /// only synthesize.
 class VoiceEngine {
-  VoiceEngine(this.model, this.modelDir);
+  VoiceEngine(this.model, this.modelDir, {this.voicesFile});
 
   final VoiceModel model;
   final String modelDir;
+
+  /// A voice file to read instead of the pack's own (one with blends).
+  final String? voicesFile;
 
   Isolate? _isolate;
   SendPort? _worker;
@@ -56,7 +33,7 @@ class VoiceEngine {
       final ready = ReceivePort();
       _isolate = await Isolate.spawn(
         _workerMain,
-        _WorkerStart(ready.sendPort, model, modelDir),
+        _WorkerStart(ready.sendPort, model, modelDir, voicesFile),
       );
       final first = await ready.first;
       if (first is! SendPort) {
@@ -97,10 +74,11 @@ class VoiceEngine {
 }
 
 class _WorkerStart {
-  const _WorkerStart(this.reply, this.model, this.modelDir);
+  const _WorkerStart(this.reply, this.model, this.modelDir, this.voicesFile);
   final SendPort reply;
   final VoiceModel model;
   final String modelDir;
+  final String? voicesFile;
 }
 
 class _Job {
@@ -120,7 +98,7 @@ class _Job {
   final SendPort reply;
 }
 
-sherpa.OfflineTtsConfig _config(VoiceModel model, String dir) {
+sherpa.OfflineTtsConfig _config(VoiceModel model, String dir, String? voices) {
   String existing(List<String> names) =>
       names.map((n) => '$dir/$n').where((p) => File(p).existsSync()).join(',');
   return switch (model) {
@@ -128,7 +106,7 @@ sherpa.OfflineTtsConfig _config(VoiceModel model, String dir) {
       model: sherpa.OfflineTtsModelConfig(
         kokoro: sherpa.OfflineTtsKokoroModelConfig(
           model: '$dir/model.int8.onnx',
-          voices: '$dir/voices.bin',
+          voices: voices ?? '$dir/voices.bin',
           tokens: '$dir/tokens.txt',
           dataDir: '$dir/espeak-ng-data',
           lexicon: existing(['lexicon-us-en.txt', 'lexicon-zh.txt']),
@@ -148,7 +126,7 @@ sherpa.OfflineTtsConfig _config(VoiceModel model, String dir) {
           vocoder: '$dir/vocoder.int8.onnx',
           ttsJson: '$dir/tts.json',
           unicodeIndexer: '$dir/unicode_indexer.bin',
-          voiceStyle: '$dir/voice.bin',
+          voiceStyle: voices ?? '$dir/voice.bin',
         ),
         numThreads: 2,
       ),
@@ -160,7 +138,9 @@ Future<void> _workerMain(_WorkerStart start) async {
   final sherpa.OfflineTts tts;
   try {
     sherpa.initBindings();
-    tts = sherpa.OfflineTts(_config(start.model, start.modelDir));
+    tts = sherpa.OfflineTts(
+      _config(start.model, start.modelDir, start.voicesFile),
+    );
   } catch (e) {
     start.reply.send('$e');
     return;

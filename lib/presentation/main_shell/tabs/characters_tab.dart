@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../core/learning/speaker.dart';
 import '../../../core/locale/languages.dart';
 import '../../../core/widgets/on_app_resumed_mixin.dart';
 import '../../../data/chat_background/chat_background_store.dart';
@@ -432,6 +433,8 @@ class CharactersTabState extends State<CharactersTab>
       // And the room's background, whose entry would keep the picked photo
       // alive on disk.
       await backgrounds.remove(r.id);
+      // And the voice picked for them.
+      await Speaker.instance.friendVoices?.remove(r.id);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

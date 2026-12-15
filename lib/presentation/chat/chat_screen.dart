@@ -23,6 +23,7 @@ import '../on_device/on_device_model_setup_screen.dart';
 import '../locale/l10n_context.dart';
 import '../locale/locale_notifier.dart';
 import '../points/points_topup_prompt.dart';
+import 'friend_voice_screen.dart';
 import 'chat_message_report.dart';
 import 'chat_background_picker.dart';
 import 'chat_viewmodel.dart';
@@ -284,6 +285,11 @@ class _ChatScreenContent extends StatelessWidget {
             onTap: () => Navigator.of(sheetCtx).pop('edit'),
           ),
           PaperSheetAction(
+            icon: Icons.record_voice_over_outlined,
+            label: sheetCtx.tr('chatMenuVoice'),
+            onTap: () => Navigator.of(sheetCtx).pop('voice'),
+          ),
+          PaperSheetAction(
             icon: Icons.wallpaper_rounded,
             label: sheetCtx.tr('chatMenuBackground'),
             onTap: () => Navigator.of(sheetCtx).pop('background'),
@@ -307,6 +313,12 @@ class _ChatScreenContent extends StatelessWidget {
     switch (action) {
       case 'edit':
         await onEditFriend(context);
+      case 'voice':
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FriendVoiceScreen(character: character),
+          ),
+        );
       case 'background':
         await onOpenBackground(context);
       case 'report':

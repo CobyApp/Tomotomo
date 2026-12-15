@@ -23,6 +23,7 @@ import '../../data/rag/local_rag_retriever.dart';
 import '../../data/chat_background/chat_background_store.dart';
 import '../../presentation/points/points_balance_notifier.dart';
 import '../../data/celebrity_persona/celebrity_persona_suggester.dart';
+import '../../data/voice/friend_voice.dart';
 import '../../data/voice/voice_pack.dart';
 import '../learning/speaker.dart';
 
@@ -38,9 +39,14 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   onDeviceModelManager = OnDeviceModelManager(onDeviceAiRuntime);
   voicePacks = VoicePacks();
   Speaker.instance.voicePacks = voicePacks.packs;
-  savedExpressionRepository = SavedExpressionRepositoryImpl(Hive.box(HiveBoxes.wordbook));
+  savedExpressionRepository = SavedExpressionRepositoryImpl(
+    Hive.box(HiveBoxes.wordbook),
+  );
   // Offline local RAG: feeds saved vocabulary + relevant past turns into replies.
-  localRagRetriever = LocalRagRetriever(savedExpressionRepository, chatRepository);
+  localRagRetriever = LocalRagRetriever(
+    savedExpressionRepository,
+    chatRepository,
+  );
   aiChatRepository = LiteRtLmAiRepositoryImpl(
     onDeviceAiRuntime,
     ragRetriever: localRagRetriever,
@@ -49,10 +55,14 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
     chatRepository: chatRepository,
   );
   profileRepository = ProfileRepositoryImpl(Hive.box(HiveBoxes.settings));
-  characterRecordRepository = CharacterRecordRepositoryImpl(Hive.box(HiveBoxes.characters));
+  characterRecordRepository = CharacterRecordRepositoryImpl(
+    Hive.box(HiveBoxes.characters),
+  );
   themeRepository = ThemeRepositoryImpl(Hive.box(HiveBoxes.settings));
   celebrityPersonaSuggester = CelebrityPersonaSuggester(onDeviceAiRuntime);
   chatBackgroundStore = ChatBackgroundStore(Hive.box(HiveBoxes.settings));
+  friendVoiceStore = FriendVoiceStore(Hive.box(HiveBoxes.settings));
+  Speaker.instance.friendVoices = friendVoiceStore;
 }
 
 /// Set by [setupInjection]. Used by [App] to provide to widget tree.
@@ -66,6 +76,7 @@ late RewardedAdService rewardedAdService;
 late OnDeviceAiRuntime onDeviceAiRuntime;
 late OnDeviceModelManager onDeviceModelManager;
 late VoicePacks voicePacks;
+late FriendVoiceStore friendVoiceStore;
 late AiChatRepository aiChatRepository;
 late ProfileRepository profileRepository;
 

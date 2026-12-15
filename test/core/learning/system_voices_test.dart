@@ -1,6 +1,6 @@
 import 'package:aichat/core/learning/speaker.dart';
 import 'package:aichat/core/learning/system_voices.dart';
-import 'package:aichat/data/voice/voice_engine.dart';
+import 'package:aichat/data/voice/friend_voice.dart';
 import 'package:aichat/data/voice/voice_pack.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,18 +48,19 @@ void main() {
     expect(Speaker.packFor('zh').model, VoiceModel.kokoro);
     expect(Speaker.packFor('ja').model, VoiceModel.supertonic);
     expect(Speaker.packFor('ko').model, VoiceModel.supertonic);
-    expect(
-      VoiceSpeakers.forLanguage(VoiceModel.kokoro, 'en', male: true),
-      VoiceSpeakers.enMale,
-    );
-    expect(
-      VoiceSpeakers.forLanguage(VoiceModel.kokoro, 'zh', male: false),
-      VoiceSpeakers.zhFemale,
-    );
-    expect(
-      VoiceSpeakers.forLanguage(VoiceModel.supertonic, 'ko', male: true),
-      VoiceSpeakers.supertonicMale,
-    );
+    // A friend with no saved voice keeps the voice it always had.
+    final speaker = Speaker.instance;
+    expect(speaker.voiceFor('jack', 'en').main, 'am_michael');
+    expect(speaker.voiceFor('emily', 'en').main, 'af_heart');
+    expect(speaker.voiceFor('wangwei', 'zh').main, 'zm_yunxi');
+    expect(speaker.voiceFor(null, 'zh').main, 'zf_xiaoxiao');
+    expect(speaker.voiceFor('junho', 'ko').main, 'M1');
+    expect(speaker.voiceFor('yuna', 'ja').main, 'F1');
+    expect(VoiceCatalog.sid('af_heart'), 3);
+    expect(VoiceCatalog.sid('am_michael'), 16);
+    expect(VoiceCatalog.sid('zf_xiaoxiao'), 47);
+    expect(VoiceCatalog.sid('zm_yunxi'), 50);
+    expect(VoiceCatalog.sid('M1'), 5);
   });
 
   test('every language has exactly one pack', () {
