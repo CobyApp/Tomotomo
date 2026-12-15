@@ -7,7 +7,6 @@ import '../../core/ui/paper/paper_loading.dart';
 import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
-import '../../data/on_device/apple_intelligence.dart';
 import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
@@ -137,20 +136,7 @@ class _ModelCard extends StatelessWidget {
   /// card is not the selected one but still in use.
   bool get _inUse => manager.inUse.id == option.id;
 
-  bool get _isApple => option.family == OnDeviceModelFamily.apple;
-
   Future<void> _onTap(BuildContext context) async {
-    if (_isApple && !_installed) {
-      // Off in Settings or still being prepared by iOS: check again, since
-      // the user may have just turned it on.
-      await manager.refreshAvailability();
-      if (!context.mounted) return;
-      if (!manager.isInstalled(option.id)) {
-        // Switches by itself once iOS has it ready.
-        manager.wantApple();
-        return;
-      }
-    }
     if (_selected) {
       // The selected model is missing or failed: tapping it gets it.
       if (_phase == OnDeviceModelPhase.notInstalled ||
@@ -224,7 +210,7 @@ class _ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = _card(context);
     // Only a downloaded model that is not in use can be deleted.
-    if (_selected || _inUse || !_installed || !option.needsDownload) {
+    if (_selected || _inUse || !_installed) {
       return card;
     }
     final error = Theme.of(context).colorScheme.error;
@@ -265,24 +251,12 @@ class _ModelCard extends StatelessWidget {
           : context.tr('modelOptDownloading');
     } else if (_inUse && manager.isReady) {
       tag = context.tr('modelOptInUse');
-    } else if (!selected && _installed && option.needsDownload) {
+    } else if (!selected && _installed) {
       tag = context.tr('modelOptDownloaded');
     }
 
     Widget? status;
-    if (_isApple && !_installed) {
-      status = _ActionLine(
-        icon: Icons.info_outline_rounded,
-        color: p.inkSoft,
-        text: context.tr(switch (AppleIntelligence.status) {
-          'notReady' when manager.appleWanted => 'modelAppleNotReadyWaiting',
-          'notReady' => 'modelAppleNotReady',
-          'failed' => 'modelAppleFailed',
-          _ => 'modelAppleNotEnabled',
-        }),
-        action: context.tr('modelAppleRecheck'),
-      );
-    } else if (selected) {
+    if (selected) {
       switch (_phase) {
         // Progress lives in the strip at the bottom of the screen; the card
         // only says it is the one coming.
@@ -354,12 +328,10 @@ class _ModelCard extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    option.needsDownload
-                                        ? context.tr(
-                                            'modelOptSize',
-                                            params: {'size': option.sizeGb},
-                                          )
-                                        : context.tr('modelOptNoDownload'),
+                                    context.tr(
+                                      'modelOptSize',
+                                      params: {'size': option.sizeGb},
+                                    ),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,

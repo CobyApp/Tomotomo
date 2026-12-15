@@ -9,11 +9,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Same channel as iOS, which also offers Apple Intelligence. Android
-        // only answers `memory`, so the app can recommend a model that fits.
+        // Same channel as iOS: `memory`, so the app can recommend a model
+        // that fits.
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "tomotomo/apple_intelligence",
+            "tomotomo/device",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "memory" -> {
@@ -22,7 +22,6 @@ class MainActivity : FlutterActivity() {
                         .getMemoryInfo(info)
                     result.success(info.totalMem)
                 }
-                "status" -> result.success("unsupportedPlatform")
                 else -> result.notImplemented()
             }
         }

@@ -5,8 +5,6 @@ import '../../core/ui/app_tokens.dart';
 import '../../core/ui/paper/paper_theme.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
-import '../../data/on_device/apple_intelligence.dart';
-import '../../data/on_device/on_device_model_config.dart';
 import '../../data/on_device/on_device_model_manager.dart';
 import '../../domain/on_device/on_device_model_snapshot.dart';
 import '../locale/l10n_context.dart';
@@ -89,8 +87,6 @@ class ModelDownloadPill extends StatelessWidget {
     final finalizing = phase == OnDeviceModelPhase.finalizing;
     final idle = phase == OnDeviceModelPhase.notInstalled;
     final waiting = idle && waitingForWifi;
-    final appleWaiting =
-        idle && manager.model.family == OnDeviceModelFamily.apple;
 
     final String title;
     final String? subtitle;
@@ -120,14 +116,6 @@ class ModelDownloadPill extends StatelessWidget {
         'modelDlWaitingWifiHint',
         params: {'size': manager.model.sizeGb},
       );
-    } else if (appleWaiting) {
-      // Nothing to download: iOS is the one getting it ready.
-      title = context.tr(
-        AppleIntelligence.status == 'notEnabled'
-            ? 'modelDlAppleOff'
-            : 'modelDlApplePreparing',
-      );
-      subtitle = context.tr('modelDlAppleOrOther');
     } else if (idle) {
       title = context.tr('modelDlNotInstalledShort');
       subtitle = context.tr(
@@ -150,24 +138,13 @@ class ModelDownloadPill extends StatelessWidget {
             ? Icons.priority_high_rounded
             : waiting
             ? Icons.wifi_rounded
-            : appleWaiting
-            ? Icons.hourglass_top_rounded
             : Icons.arrow_downward_rounded,
         color: failed ? Theme.of(context).colorScheme.error : p.coralDeep,
       );
     }
 
     Widget? trailing;
-    if (appleWaiting) {
-      trailing = _ActionChip(
-        label: context.tr('modelDlPickEngine'),
-        onTap: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => const OnDeviceModelSetupScreen(),
-          ),
-        ),
-      );
-    } else if (failed || idle) {
+    if (failed || idle) {
       trailing = _ActionChip(
         label: context.tr(
           failed

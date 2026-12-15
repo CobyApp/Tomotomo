@@ -75,8 +75,6 @@ final class FlutterGemmaAiRuntime implements OnDeviceAiRuntime {
         OnDeviceModelFamily.qwen => ModelType.qwen,
         // flutter_gemma appends /no_think for qwen3 so it answers directly.
         OnDeviceModelFamily.qwen3 => ModelType.qwen3,
-        // Never reaches this runtime: OnDeviceRuntimeRouter sends it to iOS.
-        OnDeviceModelFamily.apple => ModelType.general,
       };
 
   /// Qwen3 can still open its reply with an (empty) `<think>` block even when
