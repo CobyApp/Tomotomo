@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/learning/speaker.dart';
+import '../../data/voice/voice_traits.dart';
 import '../../core/image/image_crop.dart';
 import '../../core/locale/languages.dart';
 import 'package:http/http.dart' as http;
@@ -225,6 +227,9 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
     super.dispose();
   }
 
+  /// The voice impression from an X import, used when the friend is saved.
+  VoiceTraits? _voiceTraits;
+
   Future<void> _applyPersonaSuggestion(CelebrityPersonaSuggestion s) async {
     final remoteAvatar = s.avatarUrl?.trim();
     setState(() {
@@ -235,6 +240,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       // so the user can still adjust.
       _language = s.language;
       _level = s.level;
+      _voiceTraits = s.voice;
       if (remoteAvatar != null && remoteAvatar.isNotEmpty) {
         _avatarUrl = remoteAvatar;
       }
@@ -352,6 +358,15 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         // first and then returned early on `!mounted`, so closing the screen at
         // that moment cost 10 points and produced no friend.
         await repo.createCharacter(record);
+        // A friend from X gets a voice that suits their profile, in the
+        // language they ended up with.
+        final traits = _voiceTraits;
+        if (traits != null) {
+          await Speaker.instance.friendVoices?.set(
+            record.id,
+            VoiceMatcher.pick(_language, traits, seed: name),
+          );
+        }
         if (cost > 0) await _chargePoints(cost, 'custom_character_create');
       } else {
         final updated = CharacterRecord(
