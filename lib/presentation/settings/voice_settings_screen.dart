@@ -9,12 +9,13 @@ import '../../core/ui/paper/paper_scaffold.dart';
 import '../../core/ui/paper/paper_tokens.dart';
 import '../../core/ui/paper/paper_widgets.dart';
 import '../../core/widgets/on_app_resumed_mixin.dart';
-import '../../data/voice/kokoro_voice_pack.dart';
+import '../../data/voice/voice_pack.dart';
 import '../locale/l10n_context.dart';
 
-/// How friends sound. English and Chinese can use the downloadable Kokoro
-/// voices; Japanese and Korean use the best voice the iPhone has, which the
-/// user can upgrade in iOS Settings.
+/// How friends sound. Each language can use a downloadable voice pack:
+/// Kokoro for English and Chinese, Supertonic for Japanese and Korean.
+/// Without one, the best voice the iPhone has, which the user can upgrade
+/// in iOS Settings.
 class VoiceSettingsScreen extends StatefulWidget {
   const VoiceSettingsScreen({super.key});
 
@@ -46,7 +47,15 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final pack = context.watch<KokoroVoicePack>();
+    final voices = context.watch<VoicePacks>();
+    // Languages no downloaded pack speaks yet keep the phone's voice.
+    final phoneLangs = [
+      for (final lang in const ['ja', 'ko', 'en', 'zh'])
+        if (!voices.packs.any(
+          (p) => p.isReady && p.info.languages.contains(lang),
+        ))
+          lang,
+    ];
     return PaperScaffold(
       title: context.tr('voiceTitle'),
       body: ListView(
@@ -57,31 +66,54 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen>
           AppSpacing.pageBottom,
         ),
         children: [
-          PaperSectionLabel(context.tr('voiceKokoroSection')),
-          _KokoroCard(pack: pack),
-          const SizedBox(height: 20),
-          PaperSectionLabel(context.tr('voicePhoneSection')),
-          _PhoneVoicesCard(voices: _phoneVoices, kokoroReady: pack.isReady),
+          // Japanese and Korean first: most friends speak one of them.
+          for (final model in const [
+            VoiceModel.supertonic,
+            VoiceModel.kokoro,
+          ]) ...[
+            PaperSectionLabel(context.tr('voicePackSection_${model.name}')),
+            _PackCard(pack: voices.of(model)),
+            const SizedBox(height: 20),
+          ],
+          if (phoneLangs.isNotEmpty) ...[
+            PaperSectionLabel(context.tr('voicePhoneSection')),
+            _PhoneVoicesCard(voices: _phoneVoices, languages: phoneLangs),
+          ],
         ],
       ),
     );
   }
 }
 
-class _KokoroCard extends StatelessWidget {
-  const _KokoroCard({required this.pack});
+/// A line each language's preview reads.
+const _samples = {
+  'ja': 'こんにちは！今日も話せてうれしいな。',
+  'ko': '안녕! 오늘도 이야기할 수 있어서 기뻐.',
+  'en': "Hi! I'm so glad we get to talk today.",
+  'zh': '你好！今天能和你聊天，我很开心。',
+};
 
-  final KokoroVoicePack pack;
+class _PackCard extends StatelessWidget {
+  const _PackCard({required this.pack});
+
+  final VoicePack pack;
+
+  String get _key => pack.info.model.name;
+
+  List<String> get _langs => switch (pack.info.model) {
+    VoiceModel.supertonic => const ['ja', 'ko'],
+    VoiceModel.kokoro => const ['en', 'zh'],
+  };
 
   Future<void> _confirmDelete(BuildContext context) async {
     final ok = await showPaperConfirm(
       context,
-      title: context.tr('voiceKokoroDeleteTitle'),
-      message: context.tr('voiceKokoroDeleteBody'),
-      confirmLabel: context.tr('voiceKokoroDeleteConfirm'),
+      title: context.tr('voicePackDeleteTitle'),
+      message: context.tr('voicePackDeleteBody'),
+      confirmLabel: context.tr('voicePackDelete'),
     );
     if (!ok) return;
-    Speaker.instance.resetVoicePack();
+    Speaker.instance.resetVoicePack(pack.info.model);
     await pack.delete();
   }
 
@@ -89,6 +121,7 @@ class _KokoroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.paper;
     final phase = pack.phase;
+    final size = {'size': pack.info.sizeMb};
     final Widget action;
     switch (phase) {
       case VoicePackPhase.ready:
@@ -97,27 +130,18 @@ class _KokoroCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: PaperButton(
-                    secondary: true,
-                    icon: Icons.volume_up_rounded,
-                    label: context.tr('voiceTryEnglish'),
-                    onPressed: () => Speaker.instance.speak(
-                      "Hi! I'm so glad we get to talk today.",
-                      'en',
+                for (final (i, lang) in _langs.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: PaperButton(
+                      secondary: true,
+                      icon: Icons.volume_up_rounded,
+                      label: context.tr('voiceTry_$lang'),
+                      onPressed: () =>
+                          Speaker.instance.speak(_samples[lang]!, lang),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PaperButton(
-                    secondary: true,
-                    icon: Icons.volume_up_rounded,
-                    label: context.tr('voiceTryChinese'),
-                    onPressed: () =>
-                        Speaker.instance.speak('你好！今天能和你聊天，我很开心。', 'zh'),
-                  ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 4),
@@ -126,7 +150,7 @@ class _KokoroCard extends StatelessWidget {
               child: TextButton(
                 onPressed: () => _confirmDelete(context),
                 child: Text(
-                  context.tr('voiceKokoroDelete'),
+                  context.tr('voicePackDelete'),
                   style: TextStyle(color: p.inkSoft),
                 ),
               ),
@@ -143,7 +167,7 @@ class _KokoroCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     context.tr(
-                      'voiceKokoroDownloading',
+                      'voicePackDownloading',
                       params: {'progress': '${(v * 100).round()}'},
                     ),
                     style: TextStyle(color: p.inkSoft, fontSize: 13),
@@ -164,7 +188,7 @@ class _KokoroCard extends StatelessWidget {
       case VoicePackPhase.extracting:
       case VoicePackPhase.checking:
         action = PaperButton(
-          label: context.tr('voiceKokoroPreparing'),
+          label: context.tr('voicePackPreparing'),
           busy: true,
           onPressed: null,
         );
@@ -175,7 +199,7 @@ class _KokoroCard extends StatelessWidget {
           children: [
             if (phase == VoicePackPhase.error) ...[
               Text(
-                context.tr('voiceKokoroFailed'),
+                context.tr('voicePackFailed'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.error,
                   fontSize: 13,
@@ -186,8 +210,8 @@ class _KokoroCard extends StatelessWidget {
             PaperButton(
               icon: Icons.download_rounded,
               label: context.tr(
-                phase == VoicePackPhase.error ? 'retry' : 'voiceKokoroGet',
-                params: {'size': KokoroPackInfo.sizeMb},
+                phase == VoicePackPhase.error ? 'retry' : 'voicePackGet',
+                params: size,
               ),
               onPressed: pack.install,
             ),
@@ -203,7 +227,7 @@ class _KokoroCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  context.tr('voiceKokoroTitle'),
+                  context.tr('voicePackTitle_$_key'),
                   style: TextStyle(
                     color: p.ink,
                     fontWeight: FontWeight.w700,
@@ -234,14 +258,17 @@ class _KokoroCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            context.tr(
-              'voiceKokoroBody',
-              params: {'size': KokoroPackInfo.sizeMb},
-            ),
+            context.tr('voicePackBody_$_key', params: size),
             style: TextStyle(color: p.inkSoft, fontSize: 13.5, height: 1.45),
           ),
           const SizedBox(height: 14),
           action,
+          const SizedBox(height: 6),
+          // Credit the model and its license, as the license asks.
+          Text(
+            context.tr('voicePackCredit_$_key'),
+            style: TextStyle(color: p.inkSoft, fontSize: 11.5),
+          ),
         ],
       ),
     );
@@ -249,31 +276,20 @@ class _KokoroCard extends StatelessWidget {
 }
 
 class _PhoneVoicesCard extends StatelessWidget {
-  const _PhoneVoicesCard({required this.voices, required this.kokoroReady});
+  const _PhoneVoicesCard({required this.voices, required this.languages});
 
   final Map<String, SystemVoice?> voices;
-  final bool kokoroReady;
-
-  static const _samples = {
-    'ja': 'こんにちは！今日も話せてうれしいな。',
-    'ko': '안녕! 오늘도 이야기할 수 있어서 기뻐.',
-    'en': 'Hi! Nice to talk with you today.',
-    'zh': '你好！今天能和你聊天，我很开心。',
-  };
+  final List<String> languages;
 
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    // Kokoro covers English and Chinese once it is here.
-    final langs = kokoroReady
-        ? const ['ja', 'ko']
-        : const ['ja', 'ko', 'en', 'zh'];
     return PaperCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final lang in langs)
+          for (final lang in languages)
             _PhoneVoiceRow(
               language: context.tr('voiceLang_$lang'),
               voice: voices[lang],

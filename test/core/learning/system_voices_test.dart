@@ -1,6 +1,7 @@
 import 'package:aichat/core/learning/speaker.dart';
 import 'package:aichat/core/learning/system_voices.dart';
-import 'package:aichat/data/voice/kokoro_engine.dart';
+import 'package:aichat/data/voice/voice_engine.dart';
+import 'package:aichat/data/voice/voice_pack.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -39,19 +40,35 @@ void main() {
     expect(SystemVoice.fromMap('nope'), isNull);
   });
 
-  test('friends get a matching Kokoro voice', () {
+  test('each language goes to its pack, in the friend\'s gender', () {
     expect(Speaker.isMale('jack'), isTrue);
     expect(Speaker.isMale('emily'), isFalse);
     expect(Speaker.isMale(null), isFalse);
+    expect(Speaker.packFor('en').model, VoiceModel.kokoro);
+    expect(Speaker.packFor('zh').model, VoiceModel.kokoro);
+    expect(Speaker.packFor('ja').model, VoiceModel.supertonic);
+    expect(Speaker.packFor('ko').model, VoiceModel.supertonic);
     expect(
-      KokoroSpeakers.forLanguage('en', male: true),
-      KokoroSpeakers.enMale,
+      VoiceSpeakers.forLanguage(VoiceModel.kokoro, 'en', male: true),
+      VoiceSpeakers.enMale,
     );
     expect(
-      KokoroSpeakers.forLanguage('zh', male: false),
-      KokoroSpeakers.zhFemale,
+      VoiceSpeakers.forLanguage(VoiceModel.kokoro, 'zh', male: false),
+      VoiceSpeakers.zhFemale,
     );
-    expect(Speaker.usesKokoro('en'), isTrue);
-    expect(Speaker.usesKokoro('ja'), isFalse);
+    expect(
+      VoiceSpeakers.forLanguage(VoiceModel.supertonic, 'ko', male: true),
+      VoiceSpeakers.supertonicMale,
+    );
+  });
+
+  test('every language has exactly one pack', () {
+    for (final lang in const ['ja', 'ko', 'en', 'zh']) {
+      expect(
+        VoicePackInfo.all.where((p) => p.languages.contains(lang)),
+        hasLength(1),
+        reason: lang,
+      );
+    }
   });
 }

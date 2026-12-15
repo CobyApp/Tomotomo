@@ -26,7 +26,7 @@ import 'domain/repositories/points_repository.dart';
 import 'core/ui/app_scaffold_messenger.dart';
 import 'core/ui/paper/paper_tokens.dart';
 import 'core/version/update_gate.dart';
-import 'data/voice/kokoro_voice_pack.dart';
+import 'data/voice/voice_pack.dart';
 
 class App extends StatelessWidget {
   const App({super.key, this.showDebugBanner = true, this.initialTab = 0});
@@ -52,7 +52,7 @@ class App extends StatelessWidget {
         ChangeNotifierProvider<RewardedAdService>.value(
           value: rewardedAdService,
         ),
-        ChangeNotifierProvider<KokoroVoicePack>.value(value: voicePack),
+        ChangeNotifierProvider<VoicePacks>.value(value: voicePacks),
         ChangeNotifierProvider<OnDeviceModelManager>.value(
           value: onDeviceModelManager,
         ),
