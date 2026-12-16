@@ -27,8 +27,6 @@ Future<void> showChatExpressionSheet(
   required Character character,
   String? chatRoomId,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
-
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -102,7 +100,6 @@ Future<void> showChatExpressionSheet(
                   message: message,
                   character: character,
                   chatRoomId: chatRoomId,
-                  messenger: messenger,
                 ),
               ),
             ],
@@ -117,13 +114,11 @@ class _ExpressionSheetBody extends StatefulWidget {
   final ChatMessage message;
   final Character character;
   final String? chatRoomId;
-  final ScaffoldMessengerState messenger;
 
   const _ExpressionSheetBody({
     required this.message,
     required this.character,
     required this.chatRoomId,
-    required this.messenger,
   });
 
   @override
@@ -133,6 +128,10 @@ class _ExpressionSheetBody extends StatefulWidget {
 class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
   final Set<int> _savedWordIndices = {};
   final Set<int> _savingIndices = {};
+
+  /// Words whose save failed. Shown on the word itself: a snackbar would sit
+  /// behind this sheet, where nobody sees it.
+  final Set<int> _failedIndices = {};
 
   static const _furiganaKey = 'note_furigana_on';
   bool _furigana = true;
@@ -283,8 +282,10 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
     final sheetContext = context;
     final repo = sheetContext.read<SavedExpressionRepository>();
     final lang = widget.character.defaultNotebookLangForVocabSave;
-    final saveFailedMessage = sheetContext.trRead('wordSaveNotebookFailed');
-    setState(() => _savingIndices.add(index));
+    setState(() {
+      _savingIndices.add(index);
+      _failedIndices.remove(index);
+    });
     try {
       await repo.add(
         SavedExpressionDraft(
@@ -314,8 +315,11 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
       // the chat error bubble.
       debugPrint('Saving a word to the notebook failed: $e');
       if (!mounted) return;
-      setState(() => _savingIndices.remove(index));
-      widget.messenger.showSnackBar(SnackBar(content: Text(saveFailedMessage)));
+      await HapticFeedback.heavyImpact();
+      setState(() {
+        _savingIndices.remove(index);
+        _failedIndices.add(index);
+      });
     }
   }
 
@@ -478,6 +482,17 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                             ),
                             const SizedBox(height: 6),
                             Text(vocab.meaning, style: meaningStyle),
+                            if (_failedIndices.contains(i)) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                tr('wordSaveNotebookFailed'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.35,
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -514,9 +529,15 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                                   icon: Icon(
                                     done
                                         ? Icons.check_circle_rounded
+                                        : _failedIndices.contains(i)
+                                        ? Icons.refresh_rounded
                                         : Icons.add_circle_rounded,
                                     size: 28,
-                                    color: done ? p.inkSoft : p.coralDeep,
+                                    color: done
+                                        ? p.inkSoft
+                                        : _failedIndices.contains(i)
+                                        ? Theme.of(context).colorScheme.error
+                                        : p.coralDeep,
                                   ),
                                 ),
                         ),

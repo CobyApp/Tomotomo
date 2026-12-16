@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/home_widget/notebook_home_widget_sync.dart';
+import '../../core/notifications/local_notifications.dart';
+import '../../domain/entities/character.dart';
+import '../../domain/repositories/ai_chat_repository.dart';
+import '../../domain/repositories/character_record_repository.dart';
+import '../../domain/repositories/chat_repository.dart';
+import '../chat/chat_screen.dart';
 import '../../core/platform/ios_post_layout_frames.dart';
 import '../../domain/repositories/saved_expression_repository.dart';
 import '../../core/ui/paper/paper_nav_bar.dart';
@@ -43,6 +49,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LocalNotifications.openedFriend.addListener(_openNotifiedChat);
     _pages = [
       TodayTab(key: _todayTabKey, onOpenVocabulary: () => _onNavSelect(2)),
       CharactersTab(key: _charactersTabKey),
@@ -54,6 +61,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         await waitIosPostLayoutFrames(frames: 2);
         if (!mounted) return;
         unawaited(_ensureProfile());
+        if (!mounted) return;
+        // A tap that launched the app, or one made before this screen existed.
+        await LocalNotifications.listenForTaps();
+        _openNotifiedChat();
         if (!mounted) return;
         _locale = context.read<LocaleNotifier>()..addListener(_onLocale);
         _shownLanguage = _locale!.languageCode;
@@ -89,6 +100,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     _locale?.removeListener(_onLocale);
     WidgetsBinding.instance.removeObserver(this);
+    LocalNotifications.openedFriend.removeListener(_openNotifiedChat);
     super.dispose();
   }
 
@@ -136,6 +148,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         );
       }
     } catch (_) {}
+  }
+
+  /// Opens the chat of the friend whose reply notification was tapped, on top
+  /// of the main screen (closing whatever was open, another chat included).
+  Future<void> _openNotifiedChat() async {
+    final id = LocalNotifications.openedFriend.value;
+    if (id == null || !mounted) return;
+    LocalNotifications.openedFriend.value = null;
+    final records = context.read<CharacterRecordRepository>();
+    final chats = context.read<ChatRepository>();
+    final ai = context.read<AiChatRepository>();
+    final record = await records.getCharacter(id);
+    // The friend was deleted since: there is no chat to open.
+    if (record == null || !mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatScreen(
+            character: Character.fromRecord(record),
+            chatRepository: chats,
+            aiChatRepository: ai,
+          ),
+        ),
+      ),
+    );
   }
 
   void _onNavSelect(int i) {
