@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -42,6 +43,12 @@ Future<void> main() async {
   final lang = config['lang'] as String? ?? 'ko';
   final screen = config['screen'] as String? ?? 'friends';
   appLanguageCode = lang;
+  // Google Play captures are taken on the iOS simulator too (there is no
+  // emulator in the toolchain), drawn as Android draws them: Material back
+  // arrows, Android wording ("phone voices"), Android scrolling.
+  if (config['platform'] == 'android') {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  }
 
   // The script wipes the container between languages, so an empty store means
   // this language has not been seeded yet.

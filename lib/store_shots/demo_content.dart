@@ -156,18 +156,30 @@ List<DemoTurn> _japaneseConversation(String uiLang) {
       '수업이 좀 길었는데, 점심은 맛있었어!',
       '뭐 먹었어?',
       '카레! 매웠지만 맛있었어.',
+      '매운 거 좋아해?',
+      '응, 엄청 좋아해! 다음에 같이 카레집 가자.',
+      '좋아! 어디가 맛있어?',
+      '역 앞에 있는 작은 가게가 맛있어. 주말 어때?',
     ],
     'en': [
       'How was school today?',
       'Class ran long, but lunch was good!',
       'What did you have?',
       'Curry! Spicy, but tasty.',
+      'Do you like spicy food?',
+      'I love it! Let\'s go to a curry place together sometime.',
+      'Sounds good! Where do you recommend?',
+      'The little place by the station is great. How about this weekend?',
     ],
     'zh': [
       '今天学校怎么样？',
       '课有点长，不过午饭很好吃！',
       '你吃了什么？',
       '咖喱！有点辣，但很好吃。',
+      '你喜欢吃辣吗？',
+      '嗯，超喜欢！下次一起去吃咖喱吧。',
+      '好啊！哪家好吃？',
+      '车站前那家小店很好吃。周末怎么样？',
     ],
   }[uiLang]!;
 
@@ -186,6 +198,20 @@ List<DemoTurn> _japaneseConversation(String uiLang) {
       translation: under[3],
       explanation: '「ちょっと」は程度をやわらげる言い方です。',
       vocabulary: _japaneseWords(uiLang),
+    ),
+    DemoTurn(text: '辛いの好き？', fromLearner: true, translation: under[4]),
+    DemoTurn(
+      text: 'うん、大好き！今度いっしょにカレー屋さん行こうよ。',
+      fromLearner: false,
+      translation: under[5],
+      explanation: '「〜よう」は相手を誘うときの言い方です。',
+    ),
+    DemoTurn(text: 'いいね！どこがおすすめ？', fromLearner: true, translation: under[6]),
+    DemoTurn(
+      text: '駅前の小さいお店がおいしいよ。週末はどう？',
+      fromLearner: false,
+      translation: under[7],
+      explanation: '「〜はどう？」で予定を気軽にたずねています。',
     ),
   ];
 }
@@ -211,6 +237,20 @@ List<DemoTurn> _koreanConversation() => [
       DemoWord(term: '알려주다', reading: 'アルリョジュダ', meaning: '教えてあげる'),
     ],
   ),
+  DemoTurn(text: '농구 잘해?', fromLearner: true, translation: 'バスケ、上手なの？'),
+  DemoTurn(
+    text: '음… 그냥 좋아하는 정도야 ㅋㅋ 너는 무슨 운동 좋아해?',
+    fromLearner: false,
+    translation: 'うーん…好きなだけだよ（笑）きみはどんな運動が好き？',
+    explanation: '「ㅋㅋ」はメッセージでよく使う笑いの表現です。',
+  ),
+  DemoTurn(text: '나는 수영 좋아해', fromLearner: true, translation: '私は水泳が好き'),
+  DemoTurn(
+    text: '오, 멋있다! 수영은 오래 했어?',
+    fromLearner: false,
+    translation: 'おお、かっこいい！水泳は長くやってるの？',
+    explanation: '「멋있다」は人や物をほめるときによく使います。',
+  ),
 ];
 
 List<DemoWord> _japaneseWords(String uiLang) {
@@ -227,6 +267,23 @@ List<DemoWord> _japaneseWords(String uiLang) {
   ];
 }
 
+/// The word book for the Japanese sets: two words from the study note (shown
+/// with a ✓ there) and two from elsewhere, so the note shows both a saved
+/// word and the "+" to save one.
+List<DemoWord> _japaneseSavedWords(String uiLang) {
+  final meanings = <String, List<String>>{
+    'ko': ['수업', '즐겁다', '주말', '다음에, 이번에'],
+    'en': ['class, lesson', 'fun, enjoyable', 'weekend', 'next time'],
+    'zh': ['课，课程', '开心，快乐', '周末', '下次'],
+  }[uiLang]!;
+  return [
+    DemoWord(term: '授業', reading: 'じゅぎょう', meaning: meanings[0]),
+    DemoWord(term: '楽しい', reading: 'たのしい', meaning: meanings[1]),
+    DemoWord(term: '週末', reading: 'しゅうまつ', meaning: meanings[2]),
+    DemoWord(term: '今度', reading: 'こんど', meaning: meanings[3]),
+  ];
+}
+
 List<DemoWord> _koreanWords() => const [
   DemoWord(term: '농구', reading: 'ノング', meaning: 'バスケットボール'),
   DemoWord(term: '재밌다', reading: 'チェミッタ', meaning: 'おもしろい'),
@@ -240,7 +297,10 @@ List<DemoTurn> _englishConversation(String uiLang) {
   final under = <String, List<String>>{
     'ko': ['주말에 뭐 할 거야?', '오래된 영화 한 편 볼까 해. 너도 같이 볼래?'],
     'ja': ['週末は何をするの？', '古い映画を観ようと思って。いっしょにどう？'],
-    'en': ['What are you up to this weekend?', 'Watching an old film. Want to join?'],
+    'en': [
+      'What are you up to this weekend?',
+      'Watching an old film. Want to join?',
+    ],
     'zh': ['你周末打算做什么？', '想看一部老电影。要一起吗？'],
   }[uiLang]!;
   return [
@@ -275,7 +335,7 @@ DemoContent demoContentFor(String uiLang) => switch (uiLang) {
     friends: _japaneseFriends(),
     conversation: _japaneseConversation('en'),
     secondConversation: _englishConversation('en'),
-    words: _japaneseWords('en'),
+    words: _japaneseSavedWords('en'),
   ),
   'zh' => DemoContent(
     learnerName: '小雨',
@@ -283,15 +343,15 @@ DemoContent demoContentFor(String uiLang) => switch (uiLang) {
     friends: _japaneseFriends(),
     conversation: _japaneseConversation('zh'),
     secondConversation: _englishConversation('zh'),
-    words: _japaneseWords('zh'),
+    words: _japaneseSavedWords('zh'),
   ),
   // Korean UI, learning Japanese.
   _ => DemoContent(
-    learnerName: '도영',
+    learnerName: '하늘',
     studyLanguage: 'ja',
     friends: _japaneseFriends(),
     conversation: _japaneseConversation('ko'),
     secondConversation: _englishConversation('ko'),
-    words: _japaneseWords('ko'),
+    words: _japaneseSavedWords('ko'),
   ),
 };

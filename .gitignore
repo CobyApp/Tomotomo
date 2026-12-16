@@ -56,3 +56,6 @@ android/app/keystore.jks
 build/store_shots/
 
 build/store_shots_android/
+
+# Store release kit (tool/build_store_kit.py): PDF, listing text, upload images
+store_release/
