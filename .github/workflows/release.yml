@@ -69,8 +69,6 @@ jobs:
             --build-number=${{ steps.build_number.outputs.build_number }} \
             --dart-define=API_ENV=prod \
             --dart-define=ADMOB_REWARDED_ANDROID=${{ secrets.ADMOB_REWARDED_ANDROID }} \
-            --dart-define=REPORT_FORM_URL=${{ secrets.REPORT_FORM_URL }} \
-            --dart-define=REPORT_FORM_FIELD=${{ secrets.REPORT_FORM_FIELD }} \
             -PadmobAppId=${{ secrets.ADMOB_APP_ID_ANDROID }}
 
       - name: Upload AAB Artifact
@@ -169,9 +167,7 @@ jobs:
           flutter build ios --release \
             --no-codesign \
             --dart-define=API_ENV=prod \
-            --dart-define=ADMOB_REWARDED_IOS=${{ secrets.ADMOB_REWARDED_IOS }} \
-            --dart-define=REPORT_FORM_URL=${{ secrets.REPORT_FORM_URL }} \
-            --dart-define=REPORT_FORM_FIELD=${{ secrets.REPORT_FORM_FIELD }}
+            --dart-define=ADMOB_REWARDED_IOS=${{ secrets.ADMOB_REWARDED_IOS }}
 
       - name: Xcode Archive
         env:

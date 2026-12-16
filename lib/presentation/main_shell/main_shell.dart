@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/report/report_outbox.dart';
 import '../../core/home_widget/notebook_home_widget_sync.dart';
 import '../../core/notifications/local_notifications.dart';
 import '../../domain/entities/character.dart';
@@ -62,8 +61,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         await waitIosPostLayoutFrames(frames: 2);
         if (!mounted) return;
         unawaited(_ensureProfile());
-        // Reports made offline, or on a build without a report form.
-        unawaited(ReportOutbox().flush());
         if (!mounted) return;
         // A tap that launched the app, or one made before this screen existed.
         await LocalNotifications.listenForTaps();
