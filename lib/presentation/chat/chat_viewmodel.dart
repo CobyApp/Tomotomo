@@ -247,11 +247,9 @@ class ChatViewModel extends ChangeNotifier {
     }
     _safeNotify();
 
-    // Beat before the "typing…" indicator appears — as if the friend read the
-    // message first, then started typing (not shown instantly).
-    await Future<void>.delayed(const Duration(milliseconds: 1000));
-    if (_disposed) return;
-
+    // No waiting and no "still on screen?" check before this: the reply is
+    // promised to finish even if the user leaves, and a pause here that bailed
+    // on leaving dropped it for anyone who sent and backed out within a second.
     // Run generation through the registry so it keeps going and persists the
     // reply even if the user leaves this screen mid-generation.
     try {
@@ -288,6 +286,9 @@ class ChatViewModel extends ChangeNotifier {
       // had just removed holding a reply with no question before it.
       if (!await chatRepository.roomExists(character.id)) {
         debugPrint('Reply dropped: room ${character.id} no longer exists');
+        // The model kept this exchange in its history; the user deleted the
+        // conversation, so the next chat must not start out remembering it.
+        aiChatRepository.resetChat(characterId: character.id);
         return;
       }
       await chatRepository.saveMessage(character, aiMessage);
@@ -306,6 +307,7 @@ class ChatViewModel extends ChangeNotifier {
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       unawaited(
         LocalNotifications.showChatReply(
+          friendId: character.id,
           title: character.name,
           body: _notificationPreview(aiMessage.content),
         ),

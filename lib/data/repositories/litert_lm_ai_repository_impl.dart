@@ -18,8 +18,8 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
     this._runtime, {
     LocalRagRetriever? ragRetriever,
     ChatRepository? chatRepository,
-  })  : _rag = ragRetriever,
-        _chat = chatRepository;
+  }) : _rag = ragRetriever,
+       _chat = chatRepository;
 
   final OnDeviceAiRuntime _runtime;
 
@@ -31,6 +31,7 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
   Character? _character;
   String _appUiLanguageCode = 'ko';
   String? _userName;
+
   /// Recent dialogue PER friend.
   ///
   /// This used to be a single list on a process-wide singleton, cleared whenever
@@ -40,7 +41,8 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
   /// appended AFTER the multi-second inference — a reply that finished while you
   /// were in another room appended its transcript to THAT friend's history, so
   /// friend B could be prompted with your conversation with friend A.
-  final Map<String, List<({String role, String text})>> _historyByCharacter = {};
+  final Map<String, List<({String role, String text})>> _historyByCharacter =
+      {};
 
   /// Rooms whose history has already been restored from storage this run.
   final Set<String> _restored = {};
@@ -238,9 +240,10 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
     if (vocabulary.length < _minVocabulary) return true;
 
     // 4. Readings missing or written in the wrong script.
-    return vocabulary.any((v) => readingLooksWrong(v.reading, character.friendLanguage));
+    return vocabulary.any(
+      (v) => readingLooksWrong(v.reading, character.friendLanguage),
+    );
   }
-
 
   /// Keeps the reply text, and for each study field takes whichever version is
   /// actually usable — the repair pass is not automatically better.
@@ -316,8 +319,8 @@ final class LiteRtLmAiRepositoryImpl implements AiChatRepository {
   }
 
   @override
-  void resetChat() {
-    final id = _character?.id;
+  void resetChat({String? characterId}) {
+    final id = characterId ?? _character?.id;
     if (id == null) return;
     _historyByCharacter.remove(id);
     _restored.remove(id);
@@ -336,9 +339,11 @@ bool _analysisNeedsRepair(ChatMessage message, Character character) {
   // prompt's own worked Chinese rows ('疑问词“什么”。' = 8 runes) sit below it, so a
   // Chinese learner triggered the repair pass on a sheet written exactly as
   // demonstrated — doubling the slowest operation in the app for nothing.
-  return vocabulary.any((item) =>
-      (requireReading && (item.reading?.trim().isEmpty ?? true)) ||
-      displayWidth(item.meaning) < _minMeaningHalfWidths);
+  return vocabulary.any(
+    (item) =>
+        (requireReading && (item.reading?.trim().isEmpty ?? true)) ||
+        displayWidth(item.meaning) < _minMeaningHalfWidths,
+  );
 }
 
 /// Shortest gloss accepted before asking the model to try again, in half-widths
@@ -350,4 +355,3 @@ String _takeRunes(String value, int limit) {
   if (runes.length <= limit) return value;
   return String.fromCharCodes(runes.take(limit));
 }
-

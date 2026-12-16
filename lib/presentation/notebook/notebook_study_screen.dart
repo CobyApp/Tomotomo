@@ -47,7 +47,6 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
     super.initState();
     ReviewSchedule.load().then((schedule) {
       if (!mounted) return;
-      unawaited(schedule.retain(widget.items.map((e) => e.id)));
       setState(() {
         _schedule = schedule;
         _reset(dueOnly: true);
@@ -133,7 +132,9 @@ class _NotebookStudyScreenState extends State<NotebookStudyScreen> {
         color: primary ? p.coralDeep : p.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PaperRadii.button),
-          side: primary ? BorderSide.none : BorderSide(color: p.cardEdge, width: 1.5),
+          side: primary
+              ? BorderSide.none
+              : BorderSide(color: p.cardEdge, width: 1.5),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(PaperRadii.button),
@@ -410,90 +411,96 @@ class _StudyCard extends StatelessWidget {
           ),
           child: SingleChildScrollView(
             child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              StampTicket(
-                child: Text(
-                  revealed
-                      ? context.tr('notebookStudyAnswer')
-                      : context.tr('notebookStudyQuestion'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                StampTicket(
+                  child: Text(
+                    revealed
+                        ? context.tr('notebookStudyAnswer')
+                        : context.tr('notebookStudyQuestion'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                word,
-                textAlign: TextAlign.center,
-                // The headword is content in notebookLanguage, so its font stack
-                // follows that — not the app UI language, which is what the
-                // theme's headlineMedium was keyed to. Saving 这个 from a Chinese
-                // friend and studying it under a Korean UI drew 这 and 个 in two
-                // different typefaces.
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontFamilyFallback: cuteDisplayFallback(notebookLanguage),
-                  fontFamily: notebookLanguage == 'ko' ? 'Pretendard' : null,
-                  fontWeight: FontWeight.w700,
-                  color: p.ink,
-                  height: 1.25,
+                const SizedBox(height: 24),
+                Text(
+                  word,
+                  textAlign: TextAlign.center,
+                  // The headword is content in notebookLanguage, so its font stack
+                  // follows that — not the app UI language, which is what the
+                  // theme's headlineMedium was keyed to. Saving 这个 from a Chinese
+                  // friend and studying it under a Korean UI drew 这 and 个 in two
+                  // different typefaces.
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontFamilyFallback: cuteDisplayFallback(notebookLanguage),
+                    fontFamily: notebookLanguage == 'ko' ? 'Pretendard' : null,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink,
+                    height: 1.25,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              IconButton(
-                tooltip: context.tr('noteWordListenA11y', params: {'word': word}),
-                onPressed: () => Speaker.instance.speak(word, notebookLanguage),
-                icon: Icon(Icons.volume_up_rounded, color: p.coralDeep),
-              ),
-              if (revealed) ...[
-                // A reading identical to the word (kana-only words) adds nothing.
-                if (reading != null && reading.isNotEmpty && reading != word) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    reading,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                const SizedBox(height: 8),
+                IconButton(
+                  tooltip: context.tr(
+                    'noteWordListenA11y',
+                    params: {'word': word},
+                  ),
+                  onPressed: () =>
+                      Speaker.instance.speak(word, notebookLanguage),
+                  icon: Icon(Icons.volume_up_rounded, color: p.coralDeep),
+                ),
+                if (revealed) ...[
+                  // A reading identical to the word (kana-only words) adds nothing.
+                  if (reading != null &&
+                      reading.isNotEmpty &&
+                      reading != word) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      reading,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: p.coralDeep,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Container(
+                    width: 44,
+                    height: 3,
+                    decoration: BoxDecoration(
                       color: p.coralDeep,
-                      fontWeight: FontWeight.w700,
+                      borderRadius: BorderRadius.circular(PaperRadii.pill),
                     ),
                   ),
-                ],
-                const SizedBox(height: 20),
-                Container(
-                  width: 44,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: p.coralDeep,
-                    borderRadius: BorderRadius.circular(PaperRadii.pill),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  meaning.isEmpty
-                      ? context.tr('notebookStudyNoMeaning')
-                      : meaning,
-                  textAlign: TextAlign.center,
-                  // Body font, not the display font: meanings are full
-                  // sentences and the chunky display face is hard to read.
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: p.ink,
-                    height: 1.5,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (note != null && note.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 20),
                   Text(
-                    note,
+                    meaning.isEmpty
+                        ? context.tr('notebookStudyNoMeaning')
+                        : meaning,
                     textAlign: TextAlign.center,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: p.inkSoft),
+                    // Body font, not the display font: meanings are full
+                    // sentences and the chunky display face is hard to read.
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: p.ink,
+                      height: 1.5,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ],
-              ] else ...[
+                  if (note != null && note.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      note,
+                      textAlign: TextAlign.center,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(color: p.inkSoft),
+                    ),
+                  ],
+                ] else
+                  ...[],
               ],
-            ],
             ),
           ),
         ),

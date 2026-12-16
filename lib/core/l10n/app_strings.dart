@@ -48,7 +48,7 @@ class AppStrings {
     'modelDlFailedShort': '대화 엔진을 받지 못했어요',
     'appearanceLight': '라이트',
     'appearanceDark': '다크',
-    'appearanceSystem': '시스템 설정 따르기',
+    'appearanceSystem': '기기 설정 따르기',
     'settingsLegalSection': '약관 및 정책',
     'settingsPrivacyPolicy': '개인정보처리방침',
     'settingsTerms': '이용약관',
@@ -271,8 +271,6 @@ class AppStrings {
     'modelDlNotInstalledShort': '대화 엔진이 아직 없어요',
     'modelDlNotInstalledHint': '받으면 바로 친구와 대화할 수 있어요 · 약 {size}GB',
     'back': '뒤로',
-    'wordSaveTooltip': '단어장에 저장',
-    'wordSavedTooltip': '저장됨',
     'onboardingPointChat': 'AI 친구와 편하게 대화하다 보면 말이 늘어요',
     'onboardingPointWords': '모르는 단어는 탭 한 번으로 저장하고 카드로 복습해요',
     'onboardingPointPrivate':
@@ -391,6 +389,7 @@ class AppStrings {
     'languageFriendsHint':
         '친구마다 자기 언어로 이야기해요. 친구를 만들 때 언어를 고르거나, X 프로필이면 자동으로 정해져요.',
     'friendVoiceSaveFirst': '바꾼 언어를 저장하면 그 언어의 목소리를 고를 수 있어요.',
+    'adEarnCredited': '광고 보상 +{points}포인트',
   };
 
   static const Map<String, String> _ja = {
@@ -439,7 +438,7 @@ class AppStrings {
     'modelDlFailedShort': '会話エンジンをダウンロードできませんでした',
     'appearanceLight': 'ライト',
     'appearanceDark': 'ダーク',
-    'appearanceSystem': 'システム設定に従う',
+    'appearanceSystem': '端末の設定に合わせる',
     'settingsLegalSection': '規約とポリシー',
     'settingsPrivacyPolicy': 'プライバシーポリシー',
     'settingsTerms': '利用規約',
@@ -658,8 +657,6 @@ class AppStrings {
     'modelDlNotInstalledShort': '会話エンジンがまだありません',
     'modelDlNotInstalledHint': '入れるとすぐ友だちと話せます・約{size}GB',
     'back': '戻る',
-    'wordSaveTooltip': '単語帳に保存',
-    'wordSavedTooltip': '保存済み',
     'onboardingPointChat': 'AIの友だちと気軽に話すうちに、自然と話せるようになります',
     'onboardingPointWords': 'わからない単語はワンタップで保存して、カードで復習',
     'onboardingPointPrivate': '会話はこの端末の中だけで処理されます。最初に一度、会話エンジン（約{size}GB）を入れます',
@@ -776,6 +773,7 @@ class AppStrings {
     'languageFriendsHint':
         '友だちはそれぞれ自分の言語で話します。友だちを作るときに言語を選べます。Xプロフィールからなら自動で決まります。',
     'friendVoiceSaveFirst': '変えた言語を保存すると、その言語の声を選べます。',
+    'adEarnCredited': '広告の報酬 +{points}ポイント',
   };
 
   static const Map<String, String> _en = {
@@ -824,7 +822,7 @@ class AppStrings {
     'modelDlFailedShort': 'Couldn\'t download the chat engine',
     'appearanceLight': 'Light',
     'appearanceDark': 'Dark',
-    'appearanceSystem': 'Follow system',
+    'appearanceSystem': 'Same as phone',
     'settingsLegalSection': 'Legal & Policies',
     'settingsPrivacyPolicy': 'Privacy Policy',
     'settingsTerms': 'Terms of Service',
@@ -1074,8 +1072,6 @@ class AppStrings {
     'modelDlNotInstalledShort': 'The chat engine isn\'t installed yet',
     'modelDlNotInstalledHint': 'Get it to start chatting · about {size}GB',
     'back': 'Back',
-    'wordSaveTooltip': 'Save to word book',
-    'wordSavedTooltip': 'Saved',
     'onboardingPointChat':
         'Talk casually with an AI friend and your speaking grows',
     'onboardingPointWords':
@@ -1217,6 +1213,7 @@ class AppStrings {
         'Each friend speaks their own language. Pick it when you make a friend, or it\'s set for you from an X profile.',
     'friendVoiceSaveFirst':
         'Save the new language first, then pick a voice for it.',
+    'adEarnCredited': 'Ad reward +{points} points',
   };
 
   static const Map<String, String> _zh = {
@@ -1480,8 +1477,6 @@ class AppStrings {
     'modelDlNotInstalledShort': '还没有对话引擎',
     'modelDlNotInstalledHint': '下载后就能和朋友聊天 · 约 {size}GB',
     'back': '返回',
-    'wordSaveTooltip': '保存到生词本',
-    'wordSavedTooltip': '已保存',
     'onboardingPointChat': '和 AI 朋友轻松聊天，口语自然进步',
     'onboardingPointWords': '生词一键保存，用卡片复习',
     'onboardingPointPrivate': '聊天只在本机处理。首次需下载一次对话引擎（约 {size}GB）',
@@ -1594,6 +1589,7 @@ class AppStrings {
     'languageFollowDevice': '跟随系统',
     'languageFriendsHint': '每位朋友都用自己的语言聊天。创建朋友时可以选择语言，从 X 主页创建时会自动设定。',
     'friendVoiceSaveFirst': '保存新的语言后，就可以为它选择声音。',
+    'adEarnCredited': '广告奖励 +{points}积分',
   };
 
   /// Every key/value for [languageCode]. Exposed so tests can assert the four

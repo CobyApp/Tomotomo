@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/learning/review_schedule.dart';
 import '../../core/learning/speaker.dart';
 import '../../core/locale/languages.dart';
 
@@ -212,7 +213,6 @@ class WordBookScreenState extends State<WordBookScreen>
     );
   }
 
-
   Future<bool> _confirmDeleteExpression(
     BuildContext context,
     SavedExpression e,
@@ -246,11 +246,7 @@ class WordBookScreenState extends State<WordBookScreen>
       fontWeight: FontWeight.w600,
       color: p.inkSoft,
     );
-    final meaningStyle = TextStyle(
-      fontSize: 13,
-      height: 1.4,
-      color: p.ink,
-    );
+    final meaningStyle = TextStyle(fontSize: 13, height: 1.4, color: p.ink);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.listGap),
@@ -263,6 +259,11 @@ class WordBookScreenState extends State<WordBookScreen>
           final messenger = ScaffoldMessenger.of(context);
           try {
             await context.read<SavedExpressionRepository>().delete(e.id);
+            unawaited(
+              ReviewSchedule.load()
+                  .then((s) => s.forget(e.id))
+                  .catchError((_) {}),
+            );
             if (!context.mounted) return false;
             return true;
           } catch (_) {
@@ -356,7 +357,7 @@ class WordBookScreenState extends State<WordBookScreen>
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: p.inkSoft,
-                                    ),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -481,10 +482,7 @@ class _StudyLauncherCard extends StatelessWidget {
         },
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.coralDeep,
-            borderRadius: radius,
-          ),
+          decoration: BoxDecoration(color: p.coralDeep, borderRadius: radius),
           child: Row(
             children: [
               Container(

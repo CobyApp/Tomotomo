@@ -94,7 +94,13 @@ class _ChatScreenState extends State<ChatScreen>
 
   @override
   void didChangeMetrics() {
-    if (mounted) _scrollToBottom();
+    // The keyboard opening shrinks the list: keep the latest message in view,
+    // but only for someone already at the bottom. Reading older messages and
+    // dismissing the keyboard used to pull them back down every time.
+    if (!mounted || !_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    // Roomy: mid-animation the keyboard has already taken part of the screen.
+    if (pos.maxScrollExtent - pos.pixels < 400) _scrollToBottom();
   }
 
   @override

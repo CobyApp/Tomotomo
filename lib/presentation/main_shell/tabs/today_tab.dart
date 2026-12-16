@@ -289,12 +289,13 @@ class _StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    final start = DateTime(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(Duration(days: today.weekday - 1));
-    final week = List.generate(7, (i) => start.add(Duration(days: i)));
+    // Calendar days, not 24-hour steps, so a daylight-saving week neither
+    // repeats a day nor skips one.
+    final week = List.generate(
+      7,
+      (i) =>
+          DateTime(today.year, today.month, today.day - today.weekday + 1 + i),
+    );
     final weekCount = week
         .where((d) => ActivityLog.isActive(activeDays, d))
         .length;

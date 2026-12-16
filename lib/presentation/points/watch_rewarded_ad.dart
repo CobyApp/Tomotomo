@@ -25,6 +25,10 @@ Future<bool> watchRewardedAdForPoints(BuildContext context) async {
   final notReadyText = context.trRead('adEarnNotReady');
   final notFinishedText = context.trRead('adEarnNotFinished');
   final capReachedText = context.trRead('adEarnCapReached');
+  final creditedText = context.trRead(
+    'adEarnCredited',
+    params: {'points': '${AdConfig.pointsPerAd}'},
+  );
 
   var credited = false;
   final outcome = await ad.show(
@@ -46,7 +50,7 @@ Future<bool> watchRewardedAdForPoints(BuildContext context) async {
     case RewardedAdOutcome.notFinished:
       say(notFinishedText);
     case RewardedAdOutcome.rewarded:
-      say(credited ? '+${AdConfig.pointsPerAd}pt' : capReachedText);
+      say(credited ? creditedText : capReachedText);
   }
   return credited;
 }

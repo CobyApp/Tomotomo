@@ -40,15 +40,21 @@ class ActivityLog {
   static int streak(Set<String> days, DateTime today) {
     var cursor = DateTime(today.year, today.month, today.day);
     if (!days.contains(_format(cursor))) {
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = _dayBefore(cursor);
     }
     var count = 0;
     while (days.contains(_format(cursor))) {
       count++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = _dayBefore(cursor);
     }
     return count;
   }
+
+  /// Calendar arithmetic, not 24 hours: on a daylight-saving change a day is
+  /// 23 or 25 hours long, and subtracting 24 hours from midnight lands in the
+  /// wrong day.
+  static DateTime _dayBefore(DateTime d) =>
+      DateTime(d.year, d.month, d.day - 1);
 
   /// Whether [day] is recorded as active.
   static bool isActive(Set<String> days, DateTime day) =>

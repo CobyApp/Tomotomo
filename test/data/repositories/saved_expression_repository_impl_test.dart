@@ -15,16 +15,20 @@ void main() {
   tearDown(() async => Hive.deleteFromDisk());
 
   test('add stores entries; list filters by notebookLang', () async {
-    await repo.add(const SavedExpressionDraft(
-      notebookLang: 'ja',
-      content: '勉強',
-      translation: 'べんきょう · 공부',
-    ));
-    await repo.add(const SavedExpressionDraft(
-      notebookLang: 'ko',
-      content: '공부',
-      translation: '勉強',
-    ));
+    await repo.add(
+      const SavedExpressionDraft(
+        notebookLang: 'ja',
+        content: '勉強',
+        translation: 'べんきょう · 공부',
+      ),
+    );
+    await repo.add(
+      const SavedExpressionDraft(
+        notebookLang: 'ko',
+        content: '공부',
+        translation: '勉強',
+      ),
+    );
 
     final ja = await repo.listForCurrentUser(notebookLang: 'ja');
     expect(ja.length, 1);
@@ -36,10 +40,26 @@ void main() {
   });
 
   test('delete removes by id', () async {
-    await repo.add(const SavedExpressionDraft(notebookLang: 'ja', content: 'x'));
+    await repo.add(
+      const SavedExpressionDraft(notebookLang: 'ja', content: 'x'),
+    );
     final list = await repo.listForCurrentUser(notebookLang: 'ja');
     expect(list.length, 1);
     await repo.delete(list.first.id);
     expect((await repo.listForCurrentUser(notebookLang: 'ja')).isEmpty, isTrue);
+  });
+
+  test('the same word is saved once per word book', () async {
+    const draft = SavedExpressionDraft(notebookLang: 'ja', content: '勉強');
+    await repo.add(draft);
+    await repo.add(
+      const SavedExpressionDraft(notebookLang: 'ja', content: ' 勉強 '),
+    );
+    expect((await repo.listForCurrentUser(notebookLang: 'ja')).length, 1);
+    // Another language's word book is separate.
+    await repo.add(
+      const SavedExpressionDraft(notebookLang: 'zh', content: '勉強'),
+    );
+    expect((await repo.listForCurrentUser(notebookLang: 'zh')).length, 1);
   });
 }

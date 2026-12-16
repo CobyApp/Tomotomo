@@ -35,7 +35,9 @@ class SettingsTab extends StatelessWidget {
         : languageEndonym(locale.languageCode);
     final appearance = switch (context.watch<ThemeNotifier>().mode) {
       ThemeMode.dark => context.tr('appearanceDark'),
-      ThemeMode.system => context.tr('appearanceSystem'),
+      // Like the language row: the setting, then what it means right now.
+      ThemeMode.system =>
+        '${context.tr('appearanceSystem')} · ${context.tr(MediaQuery.platformBrightnessOf(context) == Brightness.dark ? 'appearanceDark' : 'appearanceLight')}',
       ThemeMode.light => context.tr('appearanceLight'),
     };
     return PaperScaffold(
