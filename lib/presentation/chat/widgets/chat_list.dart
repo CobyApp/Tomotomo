@@ -112,7 +112,7 @@ class _ChatListState extends State<ChatList> {
             // containing what you had just written.
             onLongPressReport: isUser
                 ? null
-                : () => confirmAndReportChatMessage(
+                : () => reportChatMessage(
                     context,
                     message: message,
                     character: widget.character,

@@ -121,7 +121,7 @@ class _ChatScreenState extends State<ChatScreen>
             character: widget.character,
             scrollController: _scrollController,
             chatRoomId: viewModel.chatRoomId,
-            onReportRoom: (ctx) => confirmAndReportChatRoom(
+            onReportRoom: (ctx) => reportChatRoom(
               ctx,
               character: widget.character,
               chatRoomId: viewModel.chatRoomId,
