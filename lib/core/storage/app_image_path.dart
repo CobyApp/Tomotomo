@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Directories under the app documents dir that hold user-picked images copied
-/// out of the photo library.
+/// out of the photo library. `chat_backgrounds` stays a release or two so the
+/// startup sweep can clear out photos from the removed chat-background option.
 const List<String> kManagedImageDirs = ['avatars', 'chat_backgrounds'];
 
 /// Where a stored photo path points on this install.
@@ -42,9 +43,7 @@ abstract final class AppImagePath {
   /// The path to open on this install. Web URLs, bundled assets and anything
   /// outside the managed directories come back unchanged.
   static String resolve(String path) {
-    if (path.isEmpty ||
-        path.startsWith('http') ||
-        path.startsWith('assets/')) {
+    if (path.isEmpty || path.startsWith('http') || path.startsWith('assets/')) {
       return path;
     }
     final key = managedKey(path);

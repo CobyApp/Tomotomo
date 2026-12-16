@@ -62,7 +62,10 @@ class PaperChip extends StatelessWidget {
             widthFactor: 1,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 120),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 9.5,
+              ),
               decoration: BoxDecoration(
                 // Accent fill when selected; a hairline outline otherwise.
                 color: selected ? p.coralDeep : p.card,
@@ -112,7 +115,9 @@ class _PaperCardState extends State<PaperCard> {
       padding: widget.padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
         // A pressed card dims a touch instead of sliding.
-        color: _down ? Color.alphaBlend(p.ink.withValues(alpha: 0.04), p.card) : p.card,
+        color: _down
+            ? Color.alphaBlend(p.ink.withValues(alpha: 0.04), p.card)
+            : p.card,
         borderRadius: BorderRadius.circular(PaperRadii.card),
         boxShadow: paperCardShadow(context),
       ),
@@ -207,9 +212,7 @@ class _PaperButtonState extends State<PaperButton> {
         child: widget.busy
             ? SizedBox(
                 height: 20,
-                child: Center(
-                  child: PaperLoading(size: 8, color: label),
-                ),
+                child: Center(child: PaperLoading(size: 8, color: label)),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -392,21 +395,6 @@ class PaperEntrance extends StatelessWidget {
   }
 }
 
-/// A glossy top sheen for filled "jelly/sticker" elements (buttons, the
-/// selected nav pill, chips, the send button). Apply as a `foregroundDecoration`
-/// so a soft white highlight sits over the top half of the fill and fades out by
-/// the middle — the light-catching look that reads as a 3D sticker, not a flat
-/// rectangle. Pass the element's own [borderRadius] (or `shape: circle`).
-BoxDecoration stickerGloss({
-  BorderRadius? borderRadius,
-  BoxShape shape = BoxShape.rectangle,
-  double strength = 0.28,
-}) {
-  // Retired with the sticker look: fills are flat now. Kept so callers that
-  // still pass it as a foregroundDecoration compile and draw nothing.
-  return const BoxDecoration();
-}
-
 /// Sticker-style progress bar: a paper track with a thick ink border and a
 /// hotpink→purple gradient fill. Pass `value` in 0..1 for determinate; pass
 /// null for an indeterminate sliding sweep. One shared bar so every progress
@@ -461,10 +449,7 @@ class _PaperProgressBarState extends State<PaperProgressBar>
     final radius = BorderRadius.circular(999);
     return Container(
       height: widget.height,
-      decoration: BoxDecoration(
-        color: p.cardEdge,
-        borderRadius: radius,
-      ),
+      decoration: BoxDecoration(color: p.cardEdge, borderRadius: radius),
       child: ClipRRect(
         borderRadius: radius,
         child: LayoutBuilder(
@@ -580,10 +565,11 @@ InputDecoration paperInputDecoration(
 }) {
   final p = context.paper;
   final radius = BorderRadius.circular(PaperRadii.button);
-  OutlineInputBorder edge(Color color, [double width = 1]) => OutlineInputBorder(
-    borderRadius: radius,
-    borderSide: BorderSide(color: color, width: width),
-  );
+  OutlineInputBorder edge(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: color, width: width),
+      );
   return InputDecoration(
     labelText: labelText,
     hintText: hintText,
@@ -594,7 +580,10 @@ InputDecoration paperInputDecoration(
     fillColor: p.card,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     labelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w400),
-    floatingLabelStyle: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
+    floatingLabelStyle: TextStyle(
+      color: p.inkSoft,
+      fontWeight: FontWeight.w600,
+    ),
     hintStyle: TextStyle(color: p.inkSoft.withValues(alpha: 0.6)),
     border: edge(p.cardEdge),
     enabledBorder: edge(p.cardEdge),

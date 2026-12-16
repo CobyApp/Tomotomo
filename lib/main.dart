@@ -53,8 +53,8 @@ Future<void> _startApp() async {
     });
     await _once('ads', () async => unawaited(_initAds()));
     // Housekeeping, not startup work: reclaims photo copies left behind by
-    // replaced avatars/backgrounds, abandoned picks and deleted friends. Startup
-    // is the only safe moment — see the function's docs.
+    // replaced avatars, removed chat backgrounds, abandoned picks and deleted
+    // friends. Startup is the only safe moment — see the function's docs.
     await _once('prune', () async => unawaited(pruneOrphanImagesAtStartup()));
   } on _StartupStepError catch (e, st) {
     debugPrint('Startup failed at ${e.step}: ${e.cause}\n$st');
@@ -68,10 +68,7 @@ Future<void> _startApp() async {
   } catch (e, st) {
     debugPrint('Startup failed: $e\n$st');
     runApp(
-      StartupFailureApp(
-        onRetry: () => unawaited(_startApp()),
-        detail: '$e',
-      ),
+      StartupFailureApp(onRetry: () => unawaited(_startApp()), detail: '$e'),
     );
     return;
   }

@@ -29,18 +29,26 @@ void main() {
   });
 
   test(
-    'a saved language equal to the phone\'s reads as following it',
+    'an old install that saved the phone\'s language follows the phone',
     () async {
       final box = await Hive.openBox('profile_lang_ja');
+      // What versions before "follow the phone" left behind.
+      await box.put('profile_created_at', DateTime(2026).toIso8601String());
+      await box.put('profile_app_language', 'ja');
       final r = ProfileRepositoryImpl(box, deviceLanguageCode: () => 'ja');
-      final p = (await r.getProfile('local'))!;
-      await r.updateProfile(p.copyWith(appLanguage: 'ja'));
       expect((await r.getProfile('local'))!.appLanguage, kFollowDevice);
-      // One picked by hand that differs from the phone stays picked.
-      await r.updateProfile(p.copyWith(appLanguage: 'ko'));
-      expect((await r.getProfile('local'))!.appLanguage, 'ko');
     },
   );
+
+  test('a language picked by hand stays, even the phone\'s own', () async {
+    final box = await Hive.openBox('profile_lang_pick');
+    final r = ProfileRepositoryImpl(box, deviceLanguageCode: () => 'ja');
+    final p = (await r.getProfile('local'))!;
+    await r.updateProfile(p.copyWith(appLanguage: 'ja'));
+    expect((await r.getProfile('local'))!.appLanguage, 'ja');
+    await r.updateProfile(p.copyWith(appLanguage: 'ko'));
+    expect((await r.getProfile('local'))!.appLanguage, 'ko');
+  });
 
   test('updateProfile persists local preference fields', () async {
     await repo.getProfile('local');

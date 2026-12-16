@@ -106,10 +106,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen>
           ),
           const SizedBox(height: 22),
           // Japanese and Korean first: most friends speak one of them.
-          for (final model in const [
-            VoiceModel.supertonic,
-            VoiceModel.kokoro,
-          ])
+          for (final model in const [VoiceModel.supertonic, VoiceModel.kokoro])
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _PackCard(pack: voices.of(model)),
@@ -201,13 +198,19 @@ class _PackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = _card(context);
-    // As with chat engines: swipe a downloaded one left to delete it.
-    if (!pack.isReady) return card;
+    // As with chat engines: swipe a downloaded one left to delete it. A
+    // failed one swipes away too, taking the half-downloaded file with it.
+    final failed = pack.phase == VoicePackPhase.error;
+    if (!pack.isReady && !failed) return card;
     final error = Theme.of(context).colorScheme.error;
     return Dismissible(
       key: ValueKey('voice_$_key'),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _confirmDelete(context),
+      confirmDismiss: (_) async {
+        if (!failed) return _confirmDelete(context);
+        pack.cancel();
+        return false;
+      },
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 22),

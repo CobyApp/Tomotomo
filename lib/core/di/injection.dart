@@ -10,7 +10,6 @@ import '../../domain/repositories/ai_chat_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/points_repository.dart';
 import '../../domain/repositories/character_record_repository.dart';
-import '../../domain/repositories/theme_repository.dart';
 import '../../domain/repositories/saved_expression_repository.dart';
 import '../../data/repositories/local_chat_repository_impl.dart';
 import '../../data/repositories/litert_lm_ai_repository_impl.dart';
@@ -19,7 +18,6 @@ import '../../data/on_device/on_device_model_manager.dart';
 import '../../data/repositories/profile_repository_impl.dart';
 import '../../data/repositories/local_points_repository_impl.dart';
 import '../../data/repositories/character_record_repository_impl.dart';
-import '../../data/repositories/theme_repository_impl.dart';
 import '../../data/repositories/saved_expression_repository_impl.dart';
 import '../../data/rag/local_rag_retriever.dart';
 import '../../presentation/points/points_balance_notifier.dart';
@@ -59,7 +57,6 @@ void setupInjection({OnDeviceAiRuntime? aiRuntime}) {
   characterRecordRepository = CharacterRecordRepositoryImpl(
     Hive.box(HiveBoxes.characters),
   );
-  themeRepository = ThemeRepositoryImpl(Hive.box(HiveBoxes.settings));
   celebrityPersonaSuggester = CelebrityPersonaSuggester(onDeviceAiRuntime);
   // Chat backgrounds were removed: drop the saved choices, so the startup
   // photo sweep reclaims the pictures they pointed at.
@@ -98,7 +95,6 @@ PointsBalanceNotifier? pointsBalanceNotifier;
 /// the device locale — the two differ whenever the user picks a language.
 String appLanguageCode = 'en';
 late CharacterRecordRepository characterRecordRepository;
-late ThemeRepository themeRepository;
 late SavedExpressionRepository savedExpressionRepository;
 late LocalRagRetriever localRagRetriever;
 late CelebrityPersonaSuggester celebrityPersonaSuggester;

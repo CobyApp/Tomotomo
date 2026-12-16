@@ -63,7 +63,12 @@ class App extends StatelessWidget {
           },
         ),
         ChangeNotifierProvider(
-          create: (c) => LocaleNotifier(c.read<ProfileRepository>()),
+          // The language main() already read from the profile, so text shown
+          // before the profile reloads (the daily-points notice) is in it.
+          create: (c) => LocaleNotifier(
+            c.read<ProfileRepository>(),
+            initialLanguage: appLanguageCode,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) {
