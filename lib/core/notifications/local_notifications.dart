@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../di/injection.dart';
@@ -20,6 +21,28 @@ abstract final class LocalNotifications {
   static bool _initialized = false;
   static bool _permissionRequested = false;
 
+  /// The friend whose reply notification was just tapped, for the main screen
+  /// to open that chat. Cleared by whoever handles it.
+  static final ValueNotifier<String?> openedFriend = ValueNotifier(null);
+
+  static void _onTap(NotificationResponse response) {
+    final id = response.payload;
+    if (id != null && id.isNotEmpty) openedFriend.value = id;
+  }
+
+  /// Sets up tap handling, and picks up the tap that launched the app when
+  /// it was not running.
+  static Future<void> listenForTaps() async {
+    await init();
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if ((launch?.didNotificationLaunchApp ?? false) && response != null) {
+        _onTap(response);
+      }
+    } catch (_) {}
+  }
+
   static Future<void> init() async {
     if (_initialized) return;
     try {
@@ -31,6 +54,7 @@ abstract final class LocalNotifications {
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       await _plugin.initialize(
         settings: const InitializationSettings(iOS: ios, android: android),
+        onDidReceiveNotificationResponse: _onTap,
       );
       _initialized = true;
     } catch (_) {}
@@ -100,11 +124,13 @@ abstract final class LocalNotifications {
       );
       await _plugin.show(
         // One per friend: two friends replying while away are two
-        // notifications, not the second silently replacing the first.
-        id: 1001 + friendId.codeUnits.fold(0, (h, c) => (h * 31 + c) % 100000),
+        // notifications, not the second silently replacing the first. Kept clear of
+        // the fixed id (1002) of the download notice.
+        id: 10000 + friendId.codeUnits.fold(0, (h, c) => (h * 31 + c) % 100000),
         title: title,
         body: body,
         notificationDetails: details,
+        payload: friendId,
       );
     } catch (_) {}
   }
