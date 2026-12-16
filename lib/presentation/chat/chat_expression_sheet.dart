@@ -143,12 +143,34 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
   @override
   void initState() {
     super.initState();
+    _markAlreadySaved();
     if (_isJapanese) {
       SharedPreferences.getInstance().then((prefs) {
         final on = prefs.getBool(_furiganaKey);
         if (on != null && mounted) setState(() => _furigana = on);
       });
     }
+  }
+
+  /// Words already in the word book show as saved, so opening the same note
+  /// again doesn't offer "+" for them (and make a second card).
+  Future<void> _markAlreadySaved() async {
+    final vocab = widget.message.vocabulary;
+    if (vocab == null || vocab.isEmpty) return;
+    try {
+      final saved = await context
+          .read<SavedExpressionRepository>()
+          .listForCurrentUser(
+            notebookLang: widget.character.defaultNotebookLangForVocabSave,
+          );
+      final words = {for (final e in saved) e.content?.trim()};
+      if (!mounted) return;
+      setState(() {
+        for (final (i, v) in vocab.indexed) {
+          if (words.contains(v.word.trim())) _savedWordIndices.add(i);
+        }
+      });
+    } catch (_) {}
   }
 
   @override
@@ -163,13 +185,12 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
     await prefs.setBool(_furiganaKey, on);
   }
 
-  void _speak(String text, {bool slow = false}) =>
-      Speaker.instance.speak(
-        text,
-        widget.character.friendLanguage,
-        slow: slow,
-        friendId: widget.character.id,
-      );
+  void _speak(String text, {bool slow = false}) => Speaker.instance.speak(
+    text,
+    widget.character.friendLanguage,
+    slow: slow,
+    friendId: widget.character.id,
+  );
 
   /// The message, with readings over the explained kanji words when on.
   Widget _messageText(String content, TextStyle style) {
@@ -484,11 +505,7 @@ class _ExpressionSheetBodyState extends State<_ExpressionSheetBody> {
                           child: _savingIndices.contains(i)
                               ? Center(child: PaperLoading(size: 9))
                               : IconButton(
-                                  tooltip: context.tr(
-                                    done
-                                        ? 'wordSavedTooltip'
-                                        : 'wordSaveTooltip',
-                                  ),
+                                  // The Tooltip around it already says this.
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   onPressed: done

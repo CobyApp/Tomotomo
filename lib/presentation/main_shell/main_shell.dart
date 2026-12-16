@@ -29,7 +29,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late int _index = widget.initialTab;
   static const String _localUserId = 'local';
   final GlobalKey<WordBookScreenState> _wordBookKey =
@@ -42,6 +42,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pages = [
       TodayTab(key: _todayTabKey, onOpenVocabulary: () => _onNavSelect(2)),
       CharactersTab(key: _charactersTabKey),
@@ -87,6 +88,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     _locale?.removeListener(_onLocale);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -97,6 +99,25 @@ class _MainShellState extends State<MainShell> {
       // Local profile is created with defaults if absent.
       await repo.getProfile(_localUserId);
       if (!mounted) return;
+      await _claimDailyPoints();
+      if (!mounted) return;
+      context.read<LocaleNotifier>().loadFromProfile(_localUserId);
+    } catch (_) {}
+  }
+
+  /// A new day while the app sat in the background: hand out that day's free
+  /// points without needing a restart. (Today reloads itself on resume.)
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(_claimDailyPoints());
+    }
+  }
+
+  /// Loads the wallet, which grants the day's free points once per day, and
+  /// says so when it did.
+  Future<void> _claimDailyPoints() async {
+    try {
       final points = context.read<PointsBalanceNotifier>();
       await points.loadInitial();
       if (!mounted) return;
@@ -114,8 +135,6 @@ class _MainShellState extends State<MainShell> {
           ),
         );
       }
-      if (!mounted) return;
-      context.read<LocaleNotifier>().loadFromProfile(_localUserId);
     } catch (_) {}
   }
 

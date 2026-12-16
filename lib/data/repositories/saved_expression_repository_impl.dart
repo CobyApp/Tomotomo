@@ -14,7 +14,9 @@ class SavedExpressionRepositoryImpl implements SavedExpressionRepository {
   static const _localUserId = 'local';
 
   @override
-  Future<List<SavedExpression>> listForCurrentUser({required String notebookLang}) async {
+  Future<List<SavedExpression>> listForCurrentUser({
+    required String notebookLang,
+  }) async {
     final rows = _store
         .listItems()
         .where((m) => (m['notebook_lang'] as String?) == notebookLang)
@@ -26,6 +28,16 @@ class SavedExpressionRepositoryImpl implements SavedExpressionRepository {
 
   @override
   Future<void> add(SavedExpressionDraft draft) async {
+    // The same word in the same word book once: a second save would only be
+    // a duplicate card in every study session.
+    final word = draft.content?.trim();
+    if (word == null || word.isEmpty) return;
+    final exists = _store.listItems().any(
+      (m) =>
+          m['notebook_lang'] == draft.notebookLang &&
+          (m['content'] as String?)?.trim() == word,
+    );
+    if (exists) return;
     final id = DateTime.now().microsecondsSinceEpoch.toString();
     await _store.putItem(id, {
       'id': id,

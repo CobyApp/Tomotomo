@@ -18,5 +18,8 @@ abstract class AiChatRepository {
     Character character, {
     required String appUiLanguageCode,
   });
-  void resetChat();
+
+  ///
+  /// [characterId] picks the friend; by default, the one on screen.
+  void resetChat({String? characterId});
 }

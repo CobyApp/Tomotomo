@@ -91,10 +91,16 @@ class ReviewSchedule {
         );
       case ReviewGrade.unsure:
         final days = last < 1 ? 1 : last;
-        return ReviewState(due: now.add(Duration(days: days)), intervalDays: days);
+        return ReviewState(
+          due: now.add(Duration(days: days)),
+          intervalDays: days,
+        );
       case ReviewGrade.easy:
         final days = last < 1 ? 4 : (last * 2.5).round();
-        return ReviewState(due: now.add(Duration(days: days)), intervalDays: days);
+        return ReviewState(
+          due: now.add(Duration(days: days)),
+          intervalDays: days,
+        );
     }
   }
 
@@ -104,12 +110,11 @@ class ReviewSchedule {
     await _save();
   }
 
-  /// Drops entries for words that were deleted.
-  Future<void> retain(Iterable<String> ids) async {
-    final keep = ids.toSet();
-    final before = _states.length;
-    _states.removeWhere((id, _) => !keep.contains(id));
-    if (_states.length != before) await _save();
+  /// Forgets a deleted word. Done per word, never by keeping "the words on
+  /// screen": the study screen only ever has one language's words, so pruning
+  /// to those would wipe every other language's spacing.
+  Future<void> forget(String id) async {
+    if (_states.remove(id) != null) await _save();
   }
 
   Future<void> _save() async {

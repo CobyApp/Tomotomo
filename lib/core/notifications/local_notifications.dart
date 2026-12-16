@@ -83,6 +83,7 @@ abstract final class LocalNotifications {
 
   /// Shows a "your friend replied" notification.
   static Future<void> showChatReply({
+    required String friendId,
     required String title,
     required String body,
   }) async {
@@ -98,7 +99,9 @@ abstract final class LocalNotifications {
         ),
       );
       await _plugin.show(
-        id: 1001,
+        // One per friend: two friends replying while away are two
+        // notifications, not the second silently replacing the first.
+        id: 1001 + friendId.codeUnits.fold(0, (h, c) => (h * 31 + c) % 100000),
         title: title,
         body: body,
         notificationDetails: details,

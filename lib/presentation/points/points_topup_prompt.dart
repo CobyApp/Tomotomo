@@ -30,6 +30,14 @@ class _TopUpSheet extends StatefulWidget {
 class _TopUpSheetState extends State<_TopUpSheet> {
   bool _watching = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // An ad that failed to load earlier (offline at launch) is never asked for
+    // again on its own; this sheet is where the user is stuck without one.
+    context.read<RewardedAdService>().load();
+  }
+
   Future<void> _watchAd() async {
     if (_watching) return;
     setState(() => _watching = true);
@@ -97,18 +105,24 @@ class _TopUpSheetState extends State<_TopUpSheet> {
           if (!capReached) ...[
             PaperButton(
               icon: Icons.play_circle_fill_rounded,
-              label: context.tr(
-                'adEarnSubtitle',
-                params: {'points': '${AdConfig.pointsPerAd}'},
-              ),
+              label: adReady || adLoading
+                  ? context.tr(
+                      'adEarnSubtitle',
+                      params: {'points': '${AdConfig.pointsPerAd}'},
+                    )
+                  : context.tr('adEarnRetry'),
               // Watch the service, so this button reflects reality AND wakes up
               // by itself when an ad finishes loading. Unconditionally enabled,
               // it silently no-opped into a "Loading ad…" snackbar — on the one
               // path where the user is already blocked and has no other move.
               busy: _watching || adLoading,
-              onPressed: adReady ? _watchAd : null,
+              onPressed: adReady
+                  ? _watchAd
+                  : adLoading
+                  ? null
+                  : adService.load,
             ),
-            if (!adReady) ...[
+            if (adLoading) ...[
               const SizedBox(height: 8),
               Center(
                 child: Text(
