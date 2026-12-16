@@ -1,4 +1,7 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:intl/intl.dart';
+
+import '../core/learning/activity_log.dart';
 
 import '../core/di/injection.dart';
 import '../core/local/hive_boxes.dart';
@@ -26,8 +29,21 @@ Future<void> seedDemoContent(String lang) async {
   }
   await profileRepository.setFriendLanguage(demo.studyLanguage);
 
-  // A wallet that looks lived-in rather than freshly seeded.
+  // A wallet that looks lived-in rather than freshly seeded, with today's free
+  // points already taken: the "+50" notice would sit over every capture.
   await Hive.box(HiveBoxes.points).put('balance', 480);
+  await Hive.box(HiveBoxes.points).put(
+    'daily_free_date',
+    DateFormat('yyyy-MM-dd').format(DateTime.now()),
+  );
+
+  // A few days in a row, so Today shows a streak rather than an empty week.
+  final today = DateTime.now();
+  for (var i = 3; i >= 0; i--) {
+    await ActivityLog.recordToday(
+      DateTime(today.year, today.month, today.day - i),
+    );
+  }
 
   // The list shows newest first, so seed in reverse to keep the intended order
   // — the conversation partner belongs at the top.

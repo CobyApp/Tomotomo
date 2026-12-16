@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Composes the raw captures into captioned store images.
 
-Reads build/store_shots/<lang>/<screen>.png (see tool/store_shots.sh) and writes
-build/store_shots/out/<store>/<lang>/<n>-<screen>.png.
+Reads build/store_shots_raw/<store>/<lang>/<screen>.png and writes
+build/store_shots/out/<store>/<lang>/<n>-<screen>.png, plus the Play feature
+graphic and 512px icon in build/store_shots/out/play/.
+
+Captures come from lib/main_store_shots.dart on an iPhone simulator; the Play
+set is taken with {"platform": "android"} (Material back arrows, Android
+wording) and its iOS status bar is cropped off here.
 
 Two sizes:
   appstore  1320x2868  the capture's own size, which App Store Connect accepts
                        for the required 6.9-inch slot
   play      1080x1920  Google Play phone
 
-The background gradient is sampled from the app itself (#F7C9F5 to #DDE9FA) so
+The background is a soft lavender built from the app's accent (#7A3FE0) so
 the frame and the screen inside it read as one image.
 
 Fonts are chosen per language by coverage, and every caption is checked against
@@ -26,21 +31,22 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW_IOS = ROOT / "build" / "store_shots"
-RAW_ANDROID = ROOT / "build" / "store_shots_android"
+RAW_IOS = ROOT / "build" / "store_shots_raw" / "appstore"
+RAW_ANDROID = ROOT / "build" / "store_shots_raw" / "play"
 OUT = ROOT / "build" / "store_shots" / "out"
 
-# Each store gets captures from its own platform. Rescaling an iPhone capture to
-# a Play size still shows the iOS status bar and the Dynamic Island, which is
-# plainly the wrong device in an Android listing.
+# Each store gets captures in its own platform's look. The Play captures still
+# carry the simulator's iOS status bar and Dynamic Island, which would plainly
+# be the wrong device in an Android listing, so their top is cropped away.
 STORES = {
-    "appstore": {"size": (1320, 2868), "raw": RAW_IOS},
-    "play": {"size": (1080, 1920), "raw": RAW_ANDROID},
+    "appstore": {"size": (1320, 2868), "raw": RAW_IOS, "crop_top": 0},
+    "play": {"size": (1080, 1920), "raw": RAW_ANDROID, "crop_top": 176},
 }
 
-TOP = (247, 201, 245)
-BOTTOM = (221, 233, 250)
-INK = (43, 32, 56)
+TOP = (229, 216, 255)
+BOTTOM = (248, 244, 255)
+INK = (36, 22, 64)
+ACCENT = (122, 63, 224)
 
 FONTS = {
     # Full Hangul and Latin; the app's own body face.
@@ -52,43 +58,54 @@ FONTS = {
     # Han, and MPLUS covers only part of the Simplified set.
     "zh": Path("/System/Library/Fonts/Hiragino Sans GB.ttc"),
 }
+# Face inside a collection: Hiragino Sans GB holds W3, W3 (UI), W6, W6 (UI);
+# index 2 is the W6 that matches the other languages' bold captions.
+FONT_INDEX = {"zh": 2}
+
+
+def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:
+    index = next((i for lang, i in FONT_INDEX.items() if FONTS[lang] == path), 0)
+    return ImageFont.truetype(str(path), size, index=index)
 
 # Screen order is the order they appear in the listing.
 #
-# Settings is deliberately absent: a disabled "watch an ad" button sits across
-# the top of it, in a loading state, which is the worst thing to lead a store
-# listing with. The multilingual point it would have carried is made better by
-# the friends screen, whose language chips actually show it.
-SCREENS = ["chat", "sheet", "friends", "words", "chats"]
+# Settings is deliberately absent (an ad button in a loading state), and so is
+# the X import: a friend built from a real person's profile is a review risk to
+# lead with.
+SCREENS = ["chat", "sheet", "friends", "today", "words", "cards"]
 
 CAPTIONS = {
     "ko": {
-        "chat": "대화하면서\n자연스럽게 배워요",
-        "sheet": "모르는 문장은\n번역과 단어까지 한 번에",
-        "friends": "네 가지 언어의 친구를\n직접 만들어요",
-        "words": "저장한 표현으로\n카드 복습",
-        "chats": "인터넷 없이\n기기 안에서 대화",
+        "chat": "AI 친구와 수다 떨며\n외국어가 늘어요",
+        "sheet": "모르는 문장은 톡!\n번역·단어·발음까지",
+        "friends": "일본어·영어·중국어·한국어\n원하는 친구를 만들어요",
+        "today": "하루 5분,\n대화 습관 만들기",
+        "words": "대화 속 단어를\n바로 단어장에",
+        "cards": "카드로 복습하면\n오래 기억나요",
     },
     "ja": {
-        "chat": "話しながら\n自然に身につく",
-        "sheet": "わからない一文は\n訳と単語をその場で",
-        "friends": "4つの言語の友だちを\n自分で作れる",
-        "words": "保存した表現を\nカードで復習",
-        "chats": "ネットなしで\n端末の中だけで会話",
+        "chat": "AIの友だちとおしゃべり\nして語学が上達",
+        "sheet": "わからない一文はタップ\n訳・単語・発音まで",
+        "friends": "韓国語・英語・中国語・日本語\n好きな友だちを作ろう",
+        "today": "1日5分で\n会話の習慣づくり",
+        "words": "会話の単語を\nそのまま単語帳へ",
+        "cards": "カードで復習して\nしっかり定着",
     },
     "en": {
-        "chat": "Learn a language\nby actually chatting",
-        "sheet": "Tap any line for the\ntranslation and its words",
-        "friends": "Make friends in\nany of four languages",
-        "words": "Review saved phrases\nas flashcards",
-        "chats": "Runs on your device,\nwith no internet",
+        "chat": "Chat with AI friends,\npick up a language",
+        "sheet": "Tap any line for its\ntranslation, words and sound",
+        "friends": "Japanese, Korean, Chinese,\nEnglish: make any friend",
+        "today": "Five minutes a day\nbuilds the habit",
+        "words": "Save words straight\nfrom the chat",
+        "cards": "Flashcards that\nmake words stick",
     },
     "zh": {
-        "chat": "在聊天中\n自然学会",
-        "sheet": "看不懂的句子\n译文和单词一起看",
-        "friends": "创建四种语言的\n专属朋友",
-        "words": "用收藏的表达\n卡片复习",
-        "chats": "无需联网\n完全在设备上对话",
+        "chat": "和AI朋友聊天\n外语自然进步",
+        "sheet": "看不懂就点一下\n翻译·单词·发音全都有",
+        "friends": "日语·韩语·英语·中文\n创建你想要的朋友",
+        "today": "每天五分钟\n养成对话习惯",
+        "words": "聊天里的单词\n一键存进生词本",
+        "cards": "用卡片复习\n记得更牢",
     },
 }
 
@@ -154,7 +171,9 @@ def rounded(img: Image.Image, radius: int) -> Image.Image:
     return out
 
 
-def compose(shot: Path, caption: str, font_path: Path, size: tuple[int, int]) -> Image.Image:
+def compose(
+    shot: Path, caption: str, font_path: Path, size: tuple[int, int], crop_top: int = 0
+) -> Image.Image:
     w, h = size
     canvas = gradient(size).convert("RGBA")
 
@@ -170,7 +189,7 @@ def compose(shot: Path, caption: str, font_path: Path, size: tuple[int, int]) ->
     font_size = round(h * 0.042)
     lines = caption.split("\n")
     while font_size > 12:
-        font = ImageFont.truetype(str(font_path), font_size)
+        font = load_font(font_path, font_size)
         widest = max(draw.textlength(line, font=font) for line in lines)
         if widest <= max_width:
             break
@@ -189,6 +208,8 @@ def compose(shot: Path, caption: str, font_path: Path, size: tuple[int, int]) ->
         y += (box[3] - box[1]) + line_gap
 
     shot_img = Image.open(shot).convert("RGB")
+    if crop_top:
+        shot_img = shot_img.crop((0, crop_top, shot_img.width, shot_img.height))
     target_w = round(w * 0.80)
     target_h = round(target_w * shot_img.height / shot_img.width)
     shot_img = shot_img.resize((target_w, target_h), Image.LANCZOS)
@@ -211,6 +232,56 @@ def compose(shot: Path, caption: str, font_path: Path, size: tuple[int, int]) ->
     return canvas.convert("RGB")
 
 
+FEATURE = {
+    "ko": ("토모토모", "AI 친구와 대화하며\n배우는 외국어"),
+    "ja": ("トモトモ", "AIの友だちと話して\n学ぶ外国語"),
+    "en": ("Tomotomo", "Learn languages by\nchatting with AI friends"),
+    "zh": ("Tomotomo", "和AI朋友聊天\n轻松学外语"),
+}
+
+
+def play_assets() -> None:
+    """The Play feature graphic (1024x500, per language) and 512px icon."""
+    out = OUT / "play"
+    out.mkdir(parents=True, exist_ok=True)
+    icon = Image.open(ROOT / "assets/images/app_icon.png").convert("RGBA")
+    icon.resize((512, 512), Image.LANCZOS).convert("RGB").save(out / "icon-512.png")
+
+    for lang, (title, line) in FEATURE.items():
+        w, h = 1024, 500
+        canvas = Image.new("RGB", (w, h))
+        px = canvas.load()
+        for x in range(w):
+            t = x / (w - 1)
+            c = tuple(round(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3))
+            for y in range(h):
+                px[x, y] = c
+        canvas = canvas.convert("RGBA")
+        size = 300
+        ic = rounded(icon.resize((size, size), Image.LANCZOS).convert("RGB"), 66)
+        canvas.paste(ic, (w - size - 70, (h - size) // 2), ic)
+        draw = ImageDraw.Draw(canvas)
+        left, max_w = 70, w - size - 70 - 70 - 40
+        ts = 96
+        title_font = load_font(FONTS[lang], ts)
+        while draw.textlength(title, font=title_font) > max_w and ts > 40:
+            ts -= 4
+            title_font = load_font(FONTS[lang], ts)
+        draw.text((left, 140), title, font=title_font, fill=ACCENT)
+        rows = line.split("\n")
+        fs = 48
+        while fs > 20:
+            line_font = load_font(FONTS[lang], fs)
+            if max(draw.textlength(r, font=line_font) for r in rows) <= max_w:
+                break
+            fs -= 2
+        y = 270
+        for row in rows:
+            draw.text((left, y), row, font=line_font, fill=INK)
+            y += round(fs * 1.35)
+        canvas.convert("RGB").save(out / f"feature-{lang}.png")
+
+
 def main() -> int:
     missing_raw = [
         f"{name}: {spec['raw']}"
@@ -219,8 +290,8 @@ def main() -> int:
     ]
     if missing_raw:
         print(
-            "Missing captures — run tool/store_shots.sh (iOS) and "
-            "tool/store_shots_android.sh (Android) first:\n  "
+            "Missing captures — run lib/main_store_shots.dart on a simulator "
+            "and capture into build/store_shots_raw/<store>/<lang>/ first:\n  "
             + "\n  ".join(missing_raw),
             file=sys.stderr,
         )
@@ -260,9 +331,12 @@ def main() -> int:
                 if not shot.exists():
                     gaps.append(str(shot))
                     continue
-                image = compose(shot, screens[screen], FONTS[lang], spec["size"])
+                image = compose(
+                    shot, screens[screen], FONTS[lang], spec["size"], spec["crop_top"]
+                )
                 image.save(out_dir / f"{index}-{screen}.png")
                 written += 1
+    play_assets()
     if gaps:
         # Silently skipping would ship a listing with a screen missing from one
         # language, which nobody notices until the store rejects the set.
