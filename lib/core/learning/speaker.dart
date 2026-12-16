@@ -155,6 +155,13 @@ class Speaker {
     if (blend == null) return VoiceCatalog.sid(voice.main);
     var id = _blendIds[model]?[blend.key];
     if (id != null) return id;
+    // A write already under way was started for other blends; once it is
+    // done, write again if this one still is not in the file.
+    for (Future<void>? running; (running = _writing[model]) != null;) {
+      await running;
+      id = _blendIds[model]?[blend.key];
+      if (id != null) return id;
+    }
     await (_writing[model] ??= () async {
       try {
         // Every blend a friend uses in this model, so switching friends does

@@ -45,13 +45,6 @@ abstract final class AppRadii {
   static const double pill = 999;
 }
 
-abstract final class AppSizes {
-  static const double listAvatar = 24;
-  static const double listAvatarLg = 30;
-  static const double navIcon = 24;
-  static const double minTapTarget = 44;
-}
-
 abstract final class AppTextStyles {
   /// [language] is the language of the text being rendered — pass it when a row
   /// shows content (a friend's name), not UI chrome, since the theme's stack is
@@ -80,14 +73,6 @@ abstract final class AppTextStyles {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.1,
-    );
-  }
-
-  static TextStyle pageTitle(BuildContext context) {
-    return Theme.of(context).textTheme.titleLarge!.copyWith(
-      fontWeight: FontWeight.w700,
-      fontSize: 24,
-      letterSpacing: -0.7,
     );
   }
 }

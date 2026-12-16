@@ -132,4 +132,47 @@ void main() {
     await first;
     expect(pack.phase, VoicePackPhase.ready);
   });
+
+  test(
+    'an unpack the app never finished does not count as installed',
+    () async {
+      final info = infoFor('pack_e', VoiceModel.supertonic);
+      final pack = VoicePack(info, root: () async => root);
+      await pack.install();
+      expect(pack.phase, VoicePackPhase.ready);
+      // The app was killed mid-unpack: the files are there, the marker too.
+      File('${root.path}/voices/pack_e.unpacking').createSync();
+      final relaunched = VoicePack(info, root: () async => root);
+      await relaunched.initialize();
+      expect(relaunched.phase, VoicePackPhase.notInstalled);
+      // Installing again repairs it.
+      await relaunched.install();
+      expect(relaunched.phase, VoicePackPhase.ready);
+      expect(
+        File('${root.path}/voices/pack_e.unpacking').existsSync(),
+        isFalse,
+      );
+    },
+  );
+
+  test('a pack unpacked before the marker existed still counts', () async {
+    final info = infoFor('pack_f', VoiceModel.supertonic);
+    final dir = Directory('${root.path}/voices/pack_f')
+      ..createSync(recursive: true);
+    File('${dir.path}/a.txt').writeAsStringSync('old');
+    File('${dir.path}/b.bin').writeAsStringSync('old');
+    final pack = VoicePack(info, root: () async => root);
+    await pack.initialize();
+    expect(pack.phase, VoicePackPhase.ready);
+  });
+
+  test('delete also clears a leftover partial download', () async {
+    final info = infoFor('pack_g', VoiceModel.supertonic);
+    final partial = File('${root.path}/voices/pack_g.tar.bz2')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3]);
+    final pack = VoicePack(info, root: () async => root);
+    await pack.delete();
+    expect(partial.existsSync(), isFalse);
+  });
 }

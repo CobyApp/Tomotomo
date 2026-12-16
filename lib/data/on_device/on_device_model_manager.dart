@@ -171,12 +171,6 @@ class OnDeviceModelManager extends ChangeNotifier {
   /// Whether the model [id] is on the device, selected or not.
   bool isInstalled(String id) => _installed.contains(id);
 
-  /// Checks again which engines are on the device.
-  Future<void> refreshAvailability() async {
-    await _refreshInstalled();
-    notifyListeners();
-  }
-
   /// Drops what the removed Apple Intelligence option left behind.
   Future<void> _forgetApple() async {
     try {

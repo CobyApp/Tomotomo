@@ -359,7 +359,8 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         // The friend exists before the points are taken. The old order charged
         // first and then returned early on `!mounted`, so closing the screen at
         // that moment cost 10 points and produced no friend.
-        await repo.createCharacter(record);
+        // The draft has no id yet; the saved record has the real one.
+        final created = await repo.createCharacter(record);
         if (mounted) {
           unawaited(
             context.read<FriendLanguageNotifier>().setLanguage(_language),
@@ -370,7 +371,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
         final traits = _voiceTraits;
         if (traits != null) {
           await Speaker.instance.friendVoices?.set(
-            record.id,
+            created.id,
             VoiceMatcher.pick(_language, traits, seed: name),
           );
         }
@@ -421,7 +422,7 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
       );
       if (x == null || !mounted) return;
       // Let the user crop/resize (square for avatars). Cancel aborts the change.
-      cropped = await cropImagePath(x.path, square: true);
+      cropped = await cropImagePath(x.path);
     } catch (e) {
       // Picking and cropping used to sit outside any try, so a denied Photos
       // permission threw past the handler: no message, no state change, the tap
@@ -820,31 +821,43 @@ class _CustomCharacterEditorBodyState extends State<CustomCharacterEditorBody> {
             ).textTheme.bodySmall?.copyWith(color: p.inkSoft, height: 1.4),
           ),
           const SizedBox(height: 12),
+          // A voice is saved the moment it is picked, so it has to be for the
+          // language the friend actually speaks: with a new language picked
+          // above but not saved yet, it waits for the save.
+          if (_language != existing.language) ...[
+            Text(
+              context.tr('friendVoiceSaveFirst'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: p.inkSoft, height: 1.4),
+            ),
+            const SizedBox(height: 8),
+          ],
           PaperButton(
             secondary: true,
             icon: Icons.graphic_eq_rounded,
             label: context.tr('friendVoiceEditButton'),
-            // The language picked above, even before saving: the voices on
-            // offer depend on it.
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => FriendVoiceScreen(
-                  character: Character.fromRecord(
-                    CharacterRecord(
-                      id: existing.id,
-                      name: _nameController.text.trim().isEmpty
-                          ? existing.name
-                          : _nameController.text.trim(),
-                      language: _language,
-                      level: _level,
-                      avatarUrl: _avatarUrl,
-                      createdAt: existing.createdAt,
-                      updatedAt: existing.updatedAt,
+            onPressed: _language != existing.language
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FriendVoiceScreen(
+                        character: Character.fromRecord(
+                          CharacterRecord(
+                            id: existing.id,
+                            name: _nameController.text.trim().isEmpty
+                                ? existing.name
+                                : _nameController.text.trim(),
+                            language: _language,
+                            level: _level,
+                            avatarUrl: _avatarUrl,
+                            createdAt: existing.createdAt,
+                            updatedAt: existing.updatedAt,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
           ),
         ],
       ),

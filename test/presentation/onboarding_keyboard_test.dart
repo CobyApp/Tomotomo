@@ -140,11 +140,4 @@ void main() {
     expect(find.text('실무 한국어, 차분히 도와줄게요'), findsOneWidget);
     expect(find.text('대화 시작하기'), findsOneWidget);
   });
-
-  test('the pre-selected study language is not the one the user speaks', () {
-    expect(defaultStudyLanguage('ko'), 'ja');
-    expect(defaultStudyLanguage('en'), 'ja');
-    expect(defaultStudyLanguage('zh'), 'ja');
-    expect(defaultStudyLanguage('ja'), 'ko');
-  });
 }

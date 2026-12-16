@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:hive_ce/hive.dart';
@@ -19,19 +20,27 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   String _deviceLanguage() => normalizeLang(_deviceLanguageCode());
 
-  /// The saved app language, or [kFollowDevice]. Installs from before the
-  /// app followed the phone saved the phone's language outright; that reads
-  /// as following the phone, so changing the phone's language now carries
-  /// over. A different language picked by hand stays picked.
+  /// The saved app language, or [kFollowDevice].
+  ///
+  /// Installs from before the app followed the phone saved the phone's
+  /// language outright. Once, those are turned into "follow the phone", so a
+  /// later change of the phone's language carries over; after that a language
+  /// picked by hand — even the phone's own — stays picked.
   String _storedAppLanguage() {
     final v = _store.getValue(_kAppLanguage) as String?;
-    if (v == null || v == kFollowDevice || v == _deviceLanguage()) {
-      return kFollowDevice;
+    if (v == null) return kFollowDevice;
+    if (_store.getValue(_kFollowsDeviceMigrated) != true) {
+      unawaited(_store.putValue(_kFollowsDeviceMigrated, true));
+      if (v == _deviceLanguage()) {
+        unawaited(_store.putValue(_kAppLanguage, kFollowDevice));
+        return kFollowDevice;
+      }
     }
     return kSupportedLanguages.contains(v) ? v : kFollowDevice;
   }
 
   static const _kAppLanguage = 'profile_app_language';
+  static const _kFollowsDeviceMigrated = 'profile_app_language_follows_device';
   static const _kLearningLanguage = 'profile_learning_language';
   static const _kDisplayName = 'profile_display_name';
   static const _kAvatarUrl = 'profile_avatar_url';
@@ -119,6 +128,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   Future<void> _persist(Profile profile, {required DateTime createdAt}) async {
     await _store.putValue(_kAppLanguage, profile.appLanguage);
+    // Written by this version, so already in the new form: no migrating it.
+    await _store.putValue(_kFollowsDeviceMigrated, true);
     await _store.putValue(_kLearningLanguage, profile.learningLanguage);
     await _store.putValue(_kDisplayName, profile.displayName);
     await _store.putValue(_kAvatarUrl, profile.avatarUrl);

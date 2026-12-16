@@ -155,7 +155,15 @@ class VoicePack extends ChangeNotifier {
     }
   }
 
+  /// Present while an unpack is under way. Still there at launch means the
+  /// app stopped mid-unpack, so the folder is not to be trusted even when the
+  /// files it needs are there. Packs unpacked before this marker existed
+  /// never have one.
+  Future<File> _unpackingMarker() async =>
+      File('${(await _voicesDir()).path}/${info.dirName}.unpacking');
+
   Future<bool> _complete(String dir) async {
+    if (await (await _unpackingMarker()).exists()) return false;
     for (final name in info.requiredFiles) {
       final type = await FileSystemEntity.type('$dir/$name');
       if (type == FileSystemEntityType.notFound) return false;
@@ -192,16 +200,26 @@ class VoicePack extends ChangeNotifier {
       final turn = _unpacking;
       final done = Completer<void>();
       _unpacking = done.future;
+      final marker = await _unpackingMarker();
       try {
         await turn;
+        await marker.create(recursive: true);
         await Isolate.run(() async {
           final partial = Directory(target);
           if (await partial.exists()) await partial.delete(recursive: true);
           await extractFileToDisk(archive.path, out, verify: true);
         });
+      } catch (_) {
+        // Half a folder is worse than none: it would pass for installed.
+        try {
+          final partial = Directory(target);
+          if (await partial.exists()) await partial.delete(recursive: true);
+        } catch (_) {}
+        rethrow;
       } finally {
         done.complete();
       }
+      if (await marker.exists()) await marker.delete();
       if (!await _complete(target)) {
         throw StateError('The voice pack is missing files after unpacking');
       }
@@ -298,8 +316,13 @@ class VoicePack extends ChangeNotifier {
     }
   }
 
+  /// Stops a download, or clears up after a failed one: either way the
+  /// partial archive goes too, so nothing is left taking up space.
   void cancel() {
-    if (_phase != VoicePackPhase.downloading) return;
+    if (_phase != VoicePackPhase.downloading &&
+        _phase != VoicePackPhase.error) {
+      return;
+    }
     _run++;
     _client?.close();
     _client = null;
@@ -317,6 +340,9 @@ class VoicePack extends ChangeNotifier {
     try {
       final dir = Directory(await modelDir());
       if (await dir.exists()) await dir.delete(recursive: true);
+      for (final f in [await _archive(), await _unpackingMarker()]) {
+        if (await f.exists()) await f.delete();
+      }
     } catch (e) {
       debugPrint('Voice pack delete failed: $e');
     }

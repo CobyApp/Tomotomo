@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../data/voice/friend_voice.dart';
+import '../../core/locale/study_language.dart';
+import '../../core/learning/speaker.dart';
 import '../../data/on_device/on_device_model_config.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -67,6 +70,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _level = 'beginner';
   String? _avatarPath;
   String? _prefillLang;
+
+  /// The packaged example the first friend was filled from; its voice is a
+  /// man's or a woman's to match.
+  String? _templateId;
   bool _pickingAvatar = false;
 
   /// True once the user renamed the friend; switching language keeps it.
@@ -97,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    _studyLanguage = defaultStudyLanguage(
+    _studyLanguage = studyLanguageForApp(
       normalizeLang(
         WidgetsBinding.instance.platformDispatcher.locale.languageCode,
       ),
@@ -234,6 +241,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ].where((s) => s.isNotEmpty).join('\n');
       _level = c.level;
       _prefillLang = lang;
+      _templateId = c.id;
     });
   }
 
@@ -248,7 +256,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         imageQuality: 85,
       );
       if (x == null || !mounted) return null;
-      cropped = await cropImagePath(x.path, square: true);
+      cropped = await cropImagePath(x.path);
     } catch (e) {
       // Same unguarded pick as the editor had: a denied Photos permission made
       // the tap do nothing at all.
@@ -307,7 +315,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final tagline = _tagline.trim();
       final persona = _persona.trim();
       if (!_friendCreated) {
-        await repo.createCharacter(
+        final created = await repo.createCharacter(
           CharacterRecord.draft(
             name: name,
             avatarUrl: _avatarPath,
@@ -318,6 +326,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         );
         _friendCreated = true;
+        // A man from the examples (준호 for Korean) gets a man's voice; the
+        // default for a new friend is a woman's.
+        if (Speaker.isMale(_templateId)) {
+          try {
+            await Speaker.instance.friendVoices?.set(
+              created.id,
+              FriendVoice(main: VoiceCatalog.defaultFor(lang, male: true)),
+            );
+          } catch (_) {}
+        }
       }
       // Remember WHICH language they chose to study. Without this the choice
       // lived only in this widget's state, so afterwards the word book opened
@@ -445,12 +463,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 }
-
-/// The study language to pre-select: not the one the user already speaks.
-/// トモトモ is Japanese-first, so Japanese unless the user is Japanese.
-@visibleForTesting
-String defaultStudyLanguage(String appLanguage) =>
-    appLanguage == 'ja' ? 'ko' : 'ja';
 
 /// Back arrow and "1 / 3" above steps 1–3.
 class _StepHeader extends StatelessWidget {

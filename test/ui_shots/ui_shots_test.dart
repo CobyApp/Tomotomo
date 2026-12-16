@@ -129,9 +129,12 @@ void main() {
       setupInjection(aiRuntime: _Runtime());
       appLanguageCode = 'ko';
       final records = await characterRecordRepository.getMyCharacters();
-      if (records.isEmpty) await seedDemoContent('ko');
+      // UI_EMPTY: a fresh install, to see the empty states.
+      if (records.isEmpty && Platform.environment['UI_EMPTY'] == null) {
+        await seedDemoContent('ko');
+      }
       final all = await characterRecordRepository.getMyCharacters();
-      lead = Character.fromRecord(all.first);
+      if (all.isNotEmpty) lead = Character.fromRecord(all.first);
     });
     onDeviceModelManager.debugMarkReadyForScreenshots();
 
@@ -165,10 +168,26 @@ void main() {
     NavigatorState nav() =>
         tester.state<NavigatorState>(find.byType(Navigator).first);
 
-    Future<void> open(String name, Widget screen) async {
+    /// The rest of a long screen: scrolls its main list to the end.
+    Future<void> scrolledShot(String name) async {
+      final lists = find.byType(Scrollable);
+      if (lists.evaluate().isEmpty) return;
+      await tester.drag(lists.first, const Offset(0, -3000));
+      await shot(name);
+    }
+
+    Future<void> open(
+      String name,
+      Widget screen, {
+      bool scrolled = false,
+      Future<void> Function()? extra,
+    }) async {
       nav().push(MaterialPageRoute<void>(builder: (_) => screen));
       await shot(name);
-      nav().pop();
+      if (scrolled) await scrolledShot('${name}_end');
+      if (extra != null) await extra();
+      // Close any sheet first, then the screen.
+      nav().popUntil((r) => r.isFirst);
       await settle();
     }
 
@@ -180,6 +199,12 @@ void main() {
         App(key: ValueKey(name), showDebugBanner: false, initialTab: i),
       );
       await shot('1${i}_tab_$name');
+      if (name == 'settings') await scrolledShot('1${i}_tab_${name}_end');
+    }
+    if (Platform.environment['UI_EMPTY'] != null) {
+      await open('22_create_friend', const CreateCharacterScreen());
+      await open('50_onboarding', const OnboardingScreen());
+      return;
     }
 
     await open(
@@ -189,14 +214,33 @@ void main() {
         chatRepository: chatRepository,
         aiChatRepository: aiChatRepository,
       ),
+      extra: () async {
+        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await shot('20_chat_menu');
+        nav().pop();
+        await settle();
+        final book = find.byIcon(Icons.menu_book_rounded);
+        if (book.evaluate().isNotEmpty) {
+          await tester.tap(book.first);
+          await shot('20_chat_words');
+        }
+      },
     );
     await open('21_friend_voice', FriendVoiceScreen(character: lead));
     await open('22_create_friend', const CreateCharacterScreen());
     final records = await tester.runAsync(
       () => characterRecordRepository.getMyCharacters(),
     );
-    await open('23_edit_friend', EditCharacterScreen(record: records!.first));
-    await open('30_voice_settings', const VoiceSettingsScreen());
+    await open(
+      '23_edit_friend',
+      EditCharacterScreen(record: records!.first),
+      scrolled: true,
+    );
+    await open(
+      '30_voice_settings',
+      const VoiceSettingsScreen(),
+      scrolled: true,
+    );
     await open('31_appearance', const AppearanceSettingsScreen());
     await open('32_language', const LanguageSettingsScreen());
     await open('33_profile_edit', const ProfileEditScreen());
@@ -216,7 +260,18 @@ void main() {
         ),
       );
     }
-    await open('50_onboarding', const OnboardingScreen());
+    await open(
+      '50_onboarding',
+      const OnboardingScreen(),
+      extra: () async {
+        await tester.tap(find.text('시작하기'));
+        await shot('51_onboarding_name');
+        await tester.enterText(find.byType(TextField).first, '도영');
+        await tester.tap(find.text('다음'));
+        await shot('52_onboarding_friend');
+        await scrolledShot('52_onboarding_friend_end');
+      },
+    );
     // Not used: keeps the import for MainShell-only runs.
     expect(MainShell, isNotNull);
   });

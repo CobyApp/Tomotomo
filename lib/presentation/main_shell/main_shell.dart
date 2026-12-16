@@ -54,16 +54,40 @@ class _MainShellState extends State<MainShell> {
         if (!mounted) return;
         unawaited(_ensureProfile());
         if (!mounted) return;
-        final repo = context.read<SavedExpressionRepository>();
-        final appLang = context.read<LocaleNotifier>().languageCode;
-        final friendLang = context.read<FriendLanguageNotifier>().resolve(
-          appLang,
-        );
-        unawaited(
-          syncNotebookToHomeWidget(repo, defaultLangIfUnset: friendLang),
-        );
+        _locale = context.read<LocaleNotifier>()..addListener(_onLocale);
+        _shownLanguage = _locale!.languageCode;
+        _syncHomeWidget();
       }());
     });
+  }
+
+  LocaleNotifier? _locale;
+  String? _shownLanguage;
+
+  /// The home widget's text is pushed from here, so it would stay in the old
+  /// language after a change — from Settings or from the phone itself.
+  void _onLocale() {
+    final lang = _locale?.languageCode;
+    if (lang == null || lang == _shownLanguage) return;
+    _shownLanguage = lang;
+    _syncHomeWidget();
+  }
+
+  void _syncHomeWidget() {
+    if (!mounted) return;
+    final repo = context.read<SavedExpressionRepository>();
+    final appLang = context.read<LocaleNotifier>().languageCode;
+    final friendLang = context.read<FriendLanguageNotifier>().resolve(appLang);
+    syncNotebookToHomeWidget(
+      repo,
+      defaultLangIfUnset: friendLang,
+    ).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _locale?.removeListener(_onLocale);
+    super.dispose();
   }
 
   Future<void> _ensureProfile() async {
@@ -123,27 +147,27 @@ class _MainShellState extends State<MainShell> {
           children: [
             const ModelDownloadBanner(),
             PaperNavBar(
-          currentIndex: _index,
-          onSelect: _onNavSelect,
-          items: [
-            NavItemData(
-              icon: Icons.wb_sunny_outlined,
-              selectedIcon: Icons.wb_sunny_rounded,
-              label: context.tr('tabToday'),
-            ),
-            NavItemData(
-              glyph: NavGlyph.friends,
-              label: context.tr('tabCharacters'),
-            ),
-            NavItemData(
-              glyph: NavGlyph.vocab,
-              label: context.tr('tabNotebook'),
-            ),
-            NavItemData(
-              glyph: NavGlyph.settings,
-              label: context.tr('tabSettings'),
-            ),
-          ],
+              currentIndex: _index,
+              onSelect: _onNavSelect,
+              items: [
+                NavItemData(
+                  icon: Icons.wb_sunny_outlined,
+                  selectedIcon: Icons.wb_sunny_rounded,
+                  label: context.tr('tabToday'),
+                ),
+                NavItemData(
+                  glyph: NavGlyph.friends,
+                  label: context.tr('tabCharacters'),
+                ),
+                NavItemData(
+                  glyph: NavGlyph.vocab,
+                  label: context.tr('tabNotebook'),
+                ),
+                NavItemData(
+                  glyph: NavGlyph.settings,
+                  label: context.tr('tabSettings'),
+                ),
+              ],
             ),
           ],
         ),
